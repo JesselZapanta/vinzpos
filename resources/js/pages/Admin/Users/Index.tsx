@@ -43,17 +43,9 @@ import {
     PopoverTrigger,
 } from "@/components/ui/popover"
 
-import { User } from "@/types";
+import { Role, User } from "@/types";
 import { Badge } from "@/components/ui/badge";
 
-type Role = {
-    id: number;
-    name: string;
-};
-
-type Props = {
-    roles: Role[];
-};
 
 const emptyForm = {
     first_name: "",
@@ -66,8 +58,9 @@ const emptyForm = {
     password_confirmation: "",
 };
 
-export default function Index({ roles }: Props) {
+export default function Index() {
     const [users, setUsers] = useState<User[]>([]);
+    const [roles, setRoles] = useState<Role[]>([]);
     const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState("");
 
@@ -89,10 +82,11 @@ export default function Index({ roles }: Props) {
             const res = await axios.get("/admin/users/getdata", {
                 params: { page: pageNumber, search: term || undefined },
             });
-            setUsers(res.data.data);
-            setPage(res.data.current_page);
-            setLastPage(res.data.last_page);
-            setTotal(res.data.total);
+            setRoles(res.data.roles);
+            setUsers(res.data.users.data);
+            setPage(res.data.users.current_page);
+            setLastPage(res.data.users.last_page);
+            setTotal(res.data.users.total);
         } catch (error) {
             console.error("Error fetching users:", error);
         } finally {

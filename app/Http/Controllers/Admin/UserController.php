@@ -13,14 +13,14 @@ class UserController extends Controller
 {
     public function index()
     {
-        return inertia('Admin/Users/Index', [
-            'roles' => Role::orderBy('name')->get(['id', 'name']),
-        ]);
+        return inertia('Admin/Users/Index');
     }
 
     public function getdata(Request $request)
     {
         $search = trim($request->input('search'));
+
+        $roles = Role::orderBy('name')->get(['id', 'name']);
 
         $users = User::query()
             ->when($search, function ($query) use ($search) {
@@ -33,7 +33,10 @@ class UserController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
-        return response()->json($users);
+        return response()->json([
+            'users' => $users,
+            'roles' => $roles,
+        ]);
     }
 
     public function store(StoreUserRequest $request)

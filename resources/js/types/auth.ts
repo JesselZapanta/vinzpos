@@ -14,8 +14,16 @@ export type User = {
     [key: string]: unknown;
 };
 
+export type Role = {
+    id: number;
+    name: string;
+    created_at: string;
+    updated_at: string;
+};
+
 export type Auth = {
     user: User;
+    roes: Role;
 };
 
 export type Passkey = {

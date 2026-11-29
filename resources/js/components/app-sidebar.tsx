@@ -27,6 +27,16 @@ const mainNavItems: NavItem[] = [
         href: '/admin/users',
         icon: User,
     },
+    {
+        title: 'Categories',
+        href: '/admin/categories',
+        icon: FolderGit2,
+    },
+    {
+        title: 'Brands',
+        href: '/admin/brands',
+        icon: FolderGit2,
+    },
 ];
 
 const footerNavItems: NavItem[] = [
