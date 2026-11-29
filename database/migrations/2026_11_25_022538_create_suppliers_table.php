@@ -25,7 +25,7 @@ return new class extends Migration
             $table->string('postal_code', 20)->nullable();
             $table->string('country', 100)->nullable()->default('Philippines');
             $table->text('notes')->nullable();
-            $table->boolean('is_active')->default(true);
+            $table->boolean('status')->default(true);
             $table->timestamps();
         });
     }

@@ -220,7 +220,7 @@ export default function Index() {
                                             {category?.description || "N/A"}
                                         </TableCell>
                                         <TableCell>
-                                            {category?.status ? <Badge>Active</Badge> : <Badge>Inactive</Badge>}
+                                            {category?.status ? <Badge>Active</Badge> : <Badge variant="outline">Inactive</Badge>}
                                         </TableCell>
                                         <TableCell className="text-right gap-2 flex justify-end">
                                             <Button

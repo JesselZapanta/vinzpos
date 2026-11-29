@@ -38,7 +38,7 @@ class UpdateUserRequest extends FormRequest
             'email' => ['nullable', 'string', 'email', 'max:255', Rule::unique(User::class)->ignore($userId)],
             'password' => ['nullable', 'string', Password::default()],
             'role_id' => ['nullable', 'exists:roles,id'],
-            'is_active' => ['boolean'],
+            'status' => ['boolean'],
         ];
     }
 }

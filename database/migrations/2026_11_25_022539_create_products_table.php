@@ -23,7 +23,7 @@ return new class extends Migration
             $table->decimal('cost_price', 12, 2);
             $table->decimal('selling_price', 12, 2);
             $table->unsignedInteger('reorder_level')->default(0);
-            $table->boolean('is_active')->default(true);
+            $table->boolean('status')->default(true);
             $table->timestamps();
         });
     }
