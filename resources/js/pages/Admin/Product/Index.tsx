@@ -48,6 +48,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Brand, Category, Product } from "@/types/types";
 import { units } from "@/lib/units";
+import { formatMoney } from "@/lib/format-money";
 
 const emptyForm = {
     name: "",
@@ -252,10 +253,10 @@ export default function Index() {
                                             {brandName(product.brand_id)}
                                         </TableCell>
                                         <TableCell>
-                                            ₱{Number(product.cost_price).toFixed(2)}
+                                            ₱{formatMoney(product.cost_price)}
                                         </TableCell>
                                         <TableCell>
-                                            ₱{Number(product.selling_price).toFixed(2)}
+                                            ₱{formatMoney(product.selling_price)}
                                         </TableCell>
                                         <TableCell>
                                             {product?.reorder_level}

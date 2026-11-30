@@ -28,14 +28,14 @@ import {
 } from "@/components/ui/table";
 
 import {
-    Popover,
-    PopoverClose,
-    PopoverContent,
-    PopoverDescription,
-    PopoverHeader,
-    PopoverTitle,
-    PopoverTrigger,
-} from "@/components/ui/popover";
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { MoreHorizontal } from "lucide-react";
+import { formatMoney } from "@/lib/format-money";
 
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
@@ -177,13 +177,22 @@ export default function Index() {
                 })),
             };
 
-            const res = editing
-                ? await axios.put(`/admin/purchase-orders/${editing.id}`, payload)
-                : await axios.post("/admin/purchase-orders", payload);
+            let res;
+
+            if (editing) {
+                res = await axios.put(`/admin/purchase-orders/${editing.id}`, payload);
+            } else {
+                res = await axios.post("/admin/purchase-orders", payload);
+            }
 
             toast.success(res.data.message);
             setOpen(false);
-            await getData(editing ? page : 1, search);
+
+            if (editing) {
+                await getData(page, search);
+            } else {
+                await getData(1, search);
+            }
         } catch (error: any) {
             setErrors(error.response?.data?.errors ?? {});
         } finally {
@@ -195,10 +204,14 @@ export default function Index() {
         setBusyId(order.id);
 
         try {
-            const res =
-                action === "delete"
-                    ? await axios.delete(`/admin/purchase-orders/${order.id}`)
-                    : await axios.post(`/admin/purchase-orders/${order.id}/${action}`);
+            let res;
+
+            if (action === "delete") {
+                res = await axios.delete(`/admin/purchase-orders/${order.id}`);
+            } else {
+                res = await axios.post(`/admin/purchase-orders/${order.id}/${action}`);
+            }
+
             toast.success(res.data.message);
             await getData(page, search);
         } catch (error: any) {
@@ -267,7 +280,7 @@ export default function Index() {
                                         </TableCell>
                                         <TableCell>{supplierName(order.supplier_id)}</TableCell>
                                         <TableCell>{order.items.length}</TableCell>
-                                        <TableCell>₱{Number(order.total).toFixed(2)}</TableCell>
+                                        <TableCell>₱{formatMoney(order.total)}</TableCell>
                                         <TableCell>
                                             <Badge variant={statusVariant[order.status]}>
                                                 {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
@@ -277,78 +290,70 @@ export default function Index() {
                                             {new Date(order.created_at).toLocaleDateString()}
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            <div className="flex justify-end gap-2">
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => viewOrder(order)}
-                                                >
-                                                    View
-                                                </Button>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-9 w-9"
+                                                        aria-label={`Actions for ${order.po_number}`}
+                                                    >
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem
+                                                        onSelect={() => viewOrder(order)}
+                                                    >
+                                                        View
+                                                    </DropdownMenuItem>
 
-                                                {order.status === "draft" && (
-                                                    <>
-                                                        <Button
-                                                            variant="secondary"
-                                                            size="sm"
-                                                            onClick={() => openEdit(order)}
+                                                    {order.status === "draft" && (
+                                                        <DropdownMenuItem
+                                                            onSelect={() => openEdit(order)}
                                                         >
                                                             Edit
-                                                        </Button>
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
+                                                        </DropdownMenuItem>
+                                                    )}
+
+                                                    {order.status === "draft" && (
+                                                        <DropdownMenuItem
                                                             disabled={busyId === order.id}
-                                                            onClick={() => runAction(order, "order")}
+                                                            onSelect={() => runAction(order, "order")}
                                                         >
-                                                            Order
-                                                        </Button>
-                                                    </>
-                                                )}
+                                                            Mark as Ordered
+                                                        </DropdownMenuItem>
+                                                    )}
 
-                                                {(order.status === "ordered" || order.status === "draft") && (
-                                                    <Button
-                                                        size="sm"
-                                                        disabled={busyId === order.id}
-                                                        onClick={() => runAction(order, "receive")}
-                                                    >
-                                                        Receive
-                                                    </Button>
-                                                )}
+                                                    {(order.status === "ordered" || order.status === "draft") && (
+                                                        <DropdownMenuItem
+                                                            disabled={busyId === order.id}
+                                                            onSelect={() => runAction(order, "receive")}
+                                                        >
+                                                            Receive Stock
+                                                        </DropdownMenuItem>
+                                                    )}
 
-                                                {order.status !== "received" && order.status !== "cancelled" && (
-                                                    <Popover>
-                                                        <PopoverTrigger asChild>
-                                                            <Button variant="destructive" size="sm">
+                                                    {order.status !== "received" && order.status !== "cancelled" && (
+                                                        <>
+                                                            <DropdownMenuSeparator />
+                                                            <DropdownMenuItem
+                                                                disabled={busyId === order.id}
+                                                                onSelect={() => runAction(order, "cancel")}
+                                                            >
+                                                                Cancel PO
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem
+                                                                className="text-destructive focus:text-destructive"
+                                                                disabled={busyId === order.id}
+                                                                onSelect={() => runAction(order, "delete")}
+                                                            >
                                                                 Delete
-                                                            </Button>
-                                                        </PopoverTrigger>
-                                                        <PopoverContent align="end" className="w-64">
-                                                            <PopoverHeader>
-                                                                <PopoverTitle>Delete purchase order?</PopoverTitle>
-                                                                <PopoverDescription>
-                                                                    {order.po_number} will be permanently removed.
-                                                                </PopoverDescription>
-                                                            </PopoverHeader>
-                                                            <div className="mt-4 flex justify-end gap-2">
-                                                                <PopoverClose asChild>
-                                                                    <Button variant="secondary" size="sm">Cancel</Button>
-                                                                </PopoverClose>
-                                                                <PopoverClose asChild>
-                                                                    <Button
-                                                                        variant="destructive"
-                                                                        size="sm"
-                                                                        disabled={busyId === order.id}
-                                                                        onClick={() => runAction(order, "delete")}
-                                                                    >
-                                                                        Yes
-                                                                    </Button>
-                                                                </PopoverClose>
-                                                            </div>
-                                                        </PopoverContent>
-                                                    </Popover>
-                                                )}
-                                            </div>
+                                                            </DropdownMenuItem>
+                                                        </>
+                                                    )}
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
                                         </TableCell>
                                     </TableRow>
                                 ))
@@ -508,7 +513,7 @@ export default function Index() {
                         </div>
 
                         <div className="flex justify-end text-sm font-medium">
-                            Total: ₱{grandTotal.toFixed(2)}
+                            Total: ₱{formatMoney(grandTotal)}
                         </div>
 
                         <div className="space-y-2">
@@ -567,9 +572,9 @@ export default function Index() {
                                             <TableCell>{item.product?.name ?? "N/A"}</TableCell>
                                             <TableCell>{item.product?.sku ?? "N/A"}</TableCell>
                                             <TableCell>{item.quantity}</TableCell>
-                                            <TableCell>₱{Number(item.unit_cost).toFixed(2)}</TableCell>
+                                            <TableCell>₱{formatMoney(item.unit_cost)}</TableCell>
                                             <TableCell className="text-right">
-                                                ₱{(item.quantity * Number(item.unit_cost)).toFixed(2)}
+                                                ₱{formatMoney(item.quantity * Number(item.unit_cost))}
                                             </TableCell>
                                         </TableRow>
                                     ))}
@@ -577,7 +582,7 @@ export default function Index() {
                             </Table>
 
                             <div className="flex justify-end text-sm font-medium">
-                                Total: ₱{Number(viewing.total).toFixed(2)}
+                                Total: ₱{formatMoney(viewing.total)}
                             </div>
 
                             {viewing.notes && (
