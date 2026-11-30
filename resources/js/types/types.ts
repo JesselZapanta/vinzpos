@@ -18,6 +18,26 @@ export type Brand = {
     status: boolean;
 }
 
+export type StoreSetting = {
+    id?: number;
+    store_name: string;
+    address_line1: string | null;
+    address_line2: string | null;
+    city: string | null;
+    province: string | null;
+    postal_code: string | null;
+    country: string | null;
+    phone: string | null;
+    email: string | null;
+    tin: string | null;
+    currency: string;
+    tax_rate: number | string;
+    prices_include_tax: boolean;
+    receipt_footer: string | null;
+    invoice_prefix: string;
+    return_prefix: string;
+}
+
 export type Product = {
     id: number; 
     sku: string; 
