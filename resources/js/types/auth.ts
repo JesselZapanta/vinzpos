@@ -5,6 +5,7 @@ export type User = {
     last_name: string;
     suffix?: string;
     role_id: number;
+    role?: Role | null;
     email: string;
     avatar?: string;
     email_verified_at: string | null;
@@ -17,6 +18,8 @@ export type User = {
 export type Role = {
     id: number;
     name: string;
+    slug: string;
+    description: string | null;
     created_at: string;
     updated_at: string;
 };

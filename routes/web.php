@@ -2,51 +2,58 @@
 
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\PurchaseOrderController;
 use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Cashier\DashboardController as CashierDashboardController;
+use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    // Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
 });
 
-Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+
     Route::get('/users', [UserController::class, 'index'])->name('users');
-    Route::get('/users/getdata', [UserController::class, 'getdata'])->name('users');
+    Route::get('/users/getdata', [UserController::class, 'getdata'])->name('users.getdata');
     Route::post('/users', [UserController::class, 'store'])->name('users.create');
     Route::put('/users/{id}', [UserController::class, 'update'])->name('users.update');
     Route::delete('/users/{id}', [UserController::class, 'delete'])->name('users.delete');
 
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories');
-    Route::get('/categories/getdata', [CategoryController::class, 'getdata'])->name('categories');
+    Route::get('/categories/getdata', [CategoryController::class, 'getdata'])->name('categories.getdata');
     Route::post('/categories', [CategoryController::class, 'store'])->name('categories.create');
     Route::put('/categories/{id}', [CategoryController::class, 'update'])->name('categories.update');
     Route::delete('/categories/{id}', [CategoryController::class, 'delete'])->name('categories.delete');
 
     Route::get('/brands', [BrandController::class, 'index'])->name('brands');
-    Route::get('/brands/getdata', [BrandController::class, 'getdata'])->name('brands');
+    Route::get('/brands/getdata', [BrandController::class, 'getdata'])->name('brands.getdata');
     Route::post('/brands', [BrandController::class, 'store'])->name('brands.create');
     Route::put('/brands/{id}', [BrandController::class, 'update'])->name('brands.update');
     Route::delete('/brands/{id}', [BrandController::class, 'delete'])->name('brands.delete');
 
     Route::get('/products', [ProductController::class, 'index'])->name('products');
-    Route::get('/products/getdata', [ProductController::class, 'getdata'])->name('products');
+    Route::get('/products/getdata', [ProductController::class, 'getdata'])->name('products.getdata');
     Route::post('/products', [ProductController::class, 'store'])->name('products.create');
     Route::put('/products/{id}', [ProductController::class, 'update'])->name('products.update');
     Route::delete('/products/{id}', [ProductController::class, 'delete'])->name('products.delete');
 
     Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers');
-    Route::get('/suppliers/getdata', [SupplierController::class, 'getdata'])->name('suppliers');
+    Route::get('/suppliers/getdata', [SupplierController::class, 'getdata'])->name('suppliers.getdata');
     Route::post('/suppliers', [SupplierController::class, 'store'])->name('suppliers.create');
     Route::put('/suppliers/{id}', [SupplierController::class, 'update'])->name('suppliers.update');
     Route::delete('/suppliers/{id}', [SupplierController::class, 'delete'])->name('suppliers.delete');
 
     Route::get('/purchase-orders', [PurchaseOrderController::class, 'index'])->name('purchase-orders');
-    Route::get('/purchase-orders/getdata', [PurchaseOrderController::class, 'getdata'])->name('purchase-orders');
+    Route::get('/purchase-orders/getdata', [PurchaseOrderController::class, 'getdata'])->name('purchase-orders.getdata');
     Route::get('/purchase-orders/{id}/show', [PurchaseOrderController::class, 'show'])->name('purchase-orders.show');
     Route::post('/purchase-orders', [PurchaseOrderController::class, 'store'])->name('purchase-orders.create');
     Route::put('/purchase-orders/{id}', [PurchaseOrderController::class, 'update'])->name('purchase-orders.update');
@@ -54,6 +61,10 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::post('/purchase-orders/{id}/order', [PurchaseOrderController::class, 'order'])->name('purchase-orders.order');
     Route::post('/purchase-orders/{id}/receive', [PurchaseOrderController::class, 'receive'])->name('purchase-orders.receive');
     Route::post('/purchase-orders/{id}/cancel', [PurchaseOrderController::class, 'cancel'])->name('purchase-orders.cancel');
+});
+
+Route::middleware(['auth', 'role:cashier'])->prefix('cashier')->name('cashier.')->group(function () {
+    Route::get('/dashboard', [CashierDashboardController::class, 'index'])->name('dashboard');
 });
 
 require __DIR__.'/settings.php';

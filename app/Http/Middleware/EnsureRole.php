@@ -9,14 +9,16 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureRole
 {
     /**
-     * @param  Closure(Request): Response  $next
+     * Handle an incoming request.
+     *
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         $user = $request->user();
 
         if ($user === null || ! in_array($user->role?->slug, $roles, true)) {
-            abort(403, 'You do not have permission to access this resource.');
+            abort(403);
         }
 
         return $next($request);
