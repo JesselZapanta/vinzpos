@@ -23,6 +23,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import InputError from "@/components/input-error";
+import { Spinner } from "@/components/ui/spinner";
 import {
     Table,
     TableBody,
@@ -60,7 +61,7 @@ const statuses = [
 
 export default function Index() {
     const [brands, setBrands] = useState<Brand[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
 
     const [page, setPage] = useState(1);
@@ -204,7 +205,9 @@ export default function Index() {
                                         colSpan={5}
                                         className="text-center"
                                     >
-                                        Loading brands...
+                                        <div className="flex justify-center">
+                                            <Spinner />
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ) : brands.length > 0 ? (

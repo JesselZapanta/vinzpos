@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +30,12 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::post('/brands', [BrandController::class, 'store'])->name('brands.create');
     Route::put('/brands/{id}', [BrandController::class, 'update'])->name('brands.update');
     Route::delete('/brands/{id}', [BrandController::class, 'delete'])->name('brands.delete');
+
+    Route::get('/products', [ProductController::class, 'index'])->name('products');
+    Route::get('/products/getdata', [ProductController::class, 'getdata'])->name('products');
+    Route::post('/products', [ProductController::class, 'store'])->name('products.create');
+    Route::put('/products/{id}', [ProductController::class, 'update'])->name('products.update');
+    Route::delete('/products/{id}', [ProductController::class, 'delete'])->name('products.delete');
 });
 
 require __DIR__.'/settings.php';

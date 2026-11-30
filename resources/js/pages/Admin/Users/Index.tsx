@@ -45,6 +45,7 @@ import {
 
 import { Role, User } from "@/types";
 import { Badge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
 
 
 const emptyForm = {
@@ -61,7 +62,7 @@ const emptyForm = {
 export default function Index() {
     const [users, setUsers] = useState<User[]>([]);
     const [roles, setRoles] = useState<Role[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
 
     const [page, setPage] = useState(1);
@@ -204,7 +205,9 @@ export default function Index() {
                             {loading ? (
                                 <TableRow>
                                     <TableCell colSpan={6} className="text-center">
-                                        Loading users...
+                                        <div className="flex justify-center">
+                                            <Spinner />
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ) : users.length > 0 ? (

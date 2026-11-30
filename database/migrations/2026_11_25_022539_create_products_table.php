@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('products', function (Blueprint $table) {
             $table->id();
             $table->string('sku', 50)->unique();
-            $table->string('barcode', 100)->nullable()->unique();
+            $table->string('barcode', 100)->unique();
             $table->string('name', 200)->index();
             $table->foreignId('category_id')->constrained()->restrictOnDelete();
             $table->foreignId('brand_id')->nullable()->constrained()->restrictOnDelete();

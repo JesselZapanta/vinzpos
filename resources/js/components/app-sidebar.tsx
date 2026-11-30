@@ -37,6 +37,11 @@ const mainNavItems: NavItem[] = [
         href: '/admin/brands',
         icon: FolderGit2,
     },
+    {
+        title: 'Products',
+        href: '/admin/products',
+        icon: FolderGit2,
+    },
 ];
 
 const footerNavItems: NavItem[] = [
