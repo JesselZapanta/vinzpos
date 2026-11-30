@@ -2,6 +2,24 @@ export type Types = {
     category: Category;
     brand: Brand;
     product: Product;
+    supplier: Supplier;
+};
+
+export type Supplier = {
+    id: number;
+    name: string;
+    contact_first_name: string | null;
+    contact_last_name: string | null;
+    phone: string | null;
+    email: string | null;
+    address_line1: string | null;
+    address_line2: string | null;
+    city: string | null;
+    province: string | null;
+    postal_code: string | null;
+    country: string | null;
+    notes: string | null;
+    status: boolean;
 };
 
 export type Category = {

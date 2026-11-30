@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid, User } from 'lucide-react';
+import { BadgeCheck, BookOpen, FolderGit2, LayoutGrid, Package, Tags, Truck, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -25,22 +25,27 @@ const mainNavItems: NavItem[] = [
     {
         title: 'Users',
         href: '/admin/users',
-        icon: User,
+        icon: Users,
     },
     {
         title: 'Categories',
         href: '/admin/categories',
-        icon: FolderGit2,
+        icon: Tags,
     },
     {
         title: 'Brands',
         href: '/admin/brands',
-        icon: FolderGit2,
+        icon: BadgeCheck,
     },
     {
         title: 'Products',
         href: '/admin/products',
-        icon: FolderGit2,
+        icon: Package,
+    },
+    {
+        title: 'Suppliers',
+        href: '/admin/suppliers',
+        icon: Truck,
     },
 ];
 
