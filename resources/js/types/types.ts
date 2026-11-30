@@ -1,8 +1,36 @@
+import type { User } from './auth';
+
 export type Types = {
     category: Category;
     brand: Brand;
     product: Product;
     supplier: Supplier;
+    purchaseOrder: PurchaseOrder;
+};
+
+export type PurchaseOrderItem = {
+    id: number;
+    purchase_order_id: number;
+    product_id: number;
+    quantity: number;
+    unit_cost: number | string;
+    product?: Pick<Product, 'id' | 'name' | 'sku'>;
+};
+
+export type PurchaseOrder = {
+    id: number;
+    po_number: string;
+    supplier_id: number;
+    user_id: number;
+    status: 'draft' | 'ordered' | 'received' | 'cancelled';
+    ordered_at: string | null;
+    received_at: string | null;
+    notes: string | null;
+    total: number | string;
+    created_at: string;
+    items: PurchaseOrderItem[];
+    supplier?: Pick<Supplier, 'id' | 'name'>;
+    user?: Pick<User, 'id' | 'first_name' | 'last_name'>;
 };
 
 export type Supplier = {
