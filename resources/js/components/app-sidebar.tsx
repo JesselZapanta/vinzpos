@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BadgeCheck, BookOpen, ClipboardList, FolderGit2, LayoutGrid, Package, Tags, Truck, Users } from 'lucide-react';
+import { BadgeCheck, BookOpen, ClipboardList, FolderGit2, LayoutGrid, Package, ShoppingCart, Tags, Truck, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -14,7 +14,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard as adminDashboard } from '@/routes/admin';
-import { dashboard as cashierDashboard } from '@/routes/cashier';
+import { dashboard as cashierDashboard, pos } from '@/routes/cashier';
 import type { NavItem } from '@/types';
 
 const adminNavItems: NavItem[] = [
@@ -60,6 +60,11 @@ const cashierNavItems: NavItem[] = [
         title: 'Dashboard',
         href: cashierDashboard(),
         icon: LayoutGrid,
+    },
+    {
+        title: 'Point of Sale',
+        href: pos(),
+        icon: ShoppingCart,
     },
 ];
 

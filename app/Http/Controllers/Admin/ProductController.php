@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\UpdateProductRequest;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\StockMovement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -29,6 +30,11 @@ class ProductController extends Controller
         $brands = Brand::where('status', true)->orderBy('name')->get(['id', 'name']);
 
         $products = Product::query()
+            ->addSelect([
+                'on_hand' => StockMovement::select(DB::raw('COALESCE(SUM(quantity), 0)'))
+                    ->whereColumn('stock_movements.product_id', 'products.id'),
+            ])
+            ->withCasts(['on_hand' => 'integer'])
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")

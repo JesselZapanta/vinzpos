@@ -36,7 +36,9 @@ class StoreSettingController extends Controller
     {
         StoreSetting::updateOrCreate(
             ['id' => 1],
-            $request->validated(),
+            array_merge($request->validated(), [
+                'prices_include_tax' => $request->boolean('prices_include_tax'),
+            ]),
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Store settings updated.')]);

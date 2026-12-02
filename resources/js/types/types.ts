@@ -96,5 +96,6 @@ export type Product = {
     cost_price: number; 
     selling_price: number; 
     reorder_level: number; 
+    on_hand?: number; 
     status: boolean; 
 }

@@ -141,9 +141,96 @@ class PurchaseOrderSeeder extends Seeder
             }
         }
 
+        $period = now()->format('Y');
+        $latestPoNumber = DB::table('purchase_orders')
+            ->where('po_number', 'like', 'PO-'.$period.'-%')
+            ->max('po_number');
+        $lastNumber = $latestPoNumber === null
+            ? 0
+            : (int) substr($latestPoNumber, -4);
+
+        $productsWithoutStock = DB::table('products')
+            ->leftJoin('stock_movements', 'stock_movements.product_id', '=', 'products.id')
+            ->select('products.id', 'products.reorder_level', 'products.cost_price')
+            ->selectRaw('COALESCE(SUM(stock_movements.quantity), 0) as on_hand')
+            ->groupBy('products.id', 'products.reorder_level', 'products.cost_price')
+            ->having('on_hand', '<=', 0)
+            ->orderBy('products.id')
+            ->get();
+
+        $supplierIds = DB::table('suppliers')
+            ->where('status', 1)
+            ->orderBy('id')
+            ->pluck('id')
+            ->all();
+
+        if ($productsWithoutStock->isNotEmpty() && $supplierIds !== []) {
+            foreach ($productsWithoutStock->chunk(6) as $index => $chunk) {
+                $lastNumber++;
+                $poNumber = 'PO-'.$period.'-'.str_pad((string) $lastNumber, 4, '0', STR_PAD_LEFT);
+                $supplierId = $supplierIds[$index % count($supplierIds)];
+                $now = now();
+
+                DB::table('purchase_orders')->updateOrInsert(
+                    ['po_number' => $poNumber],
+                    [
+                        'supplier_id' => $supplierId,
+                        'user_id' => $userId,
+                        'status' => 'received',
+                        'notes' => 'Opening stock for POS.',
+                        'ordered_at' => $now,
+                        'received_at' => $now,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ],
+                );
+
+                $orderId = DB::table('purchase_orders')->where('po_number', $poNumber)->value('id');
+
+                foreach ($chunk as $product) {
+                    $quantity = max((int) $product->reorder_level * 2, 10);
+
+                    DB::table('purchase_order_items')->updateOrInsert(
+                        [
+                            'purchase_order_id' => $orderId,
+                            'product_id' => $product->id,
+                        ],
+                        [
+                            'quantity' => $quantity,
+                            'unit_cost' => $product->cost_price,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ],
+                    );
+
+                    $movementExists = DB::table('stock_movements')
+                        ->where('reference_type', 'purchase_order')
+                        ->where('reference_id', $orderId)
+                        ->where('product_id', $product->id)
+                        ->exists();
+
+                    if (! $movementExists) {
+                        DB::table('stock_movements')->insert([
+                            'product_id' => $product->id,
+                            'user_id' => $userId,
+                            'type' => 'purchase_receipt',
+                            'quantity' => $quantity,
+                            'unit_cost' => $product->cost_price,
+                            'reference_type' => 'purchase_order',
+                            'reference_id' => $orderId,
+                            'notes' => 'Received via '.$poNumber,
+                            'occurred_at' => $now,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ]);
+                    }
+                }
+            }
+        }
+
         DB::table('document_sequences')->updateOrInsert(
-            ['document_type' => 'PO', 'period' => now()->format('Y')],
-            ['last_number' => 4, 'updated_at' => now(), 'created_at' => now()],
+            ['document_type' => 'PO', 'period' => $period],
+            ['last_number' => $lastNumber, 'updated_at' => now(), 'created_at' => now()],
         );
     }
 }

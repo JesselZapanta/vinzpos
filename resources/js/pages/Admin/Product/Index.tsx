@@ -219,6 +219,7 @@ export default function Index() {
                                 <TableHead>Brand</TableHead>
                                 <TableHead>Cost</TableHead>
                                 <TableHead>Price</TableHead>
+                                <TableHead>Stock</TableHead>
                                 <TableHead>Reorder Level</TableHead>
                                 <TableHead>Status</TableHead>
                                 <TableHead className="text-right">
@@ -230,7 +231,7 @@ export default function Index() {
                             {loading ? (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={10}
+                                        colSpan={11}
                                         className="text-center"
                                     >
                                         <div className="flex justify-center">
@@ -258,6 +259,7 @@ export default function Index() {
                                         <TableCell>
                                             ₱{formatMoney(product.selling_price)}
                                         </TableCell>
+                                        <TableCell>{product.on_hand ?? 0}</TableCell>
                                         <TableCell>
                                             {product?.reorder_level}
                                         </TableCell>
@@ -340,7 +342,7 @@ export default function Index() {
                             ) : (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={10}
+                                        colSpan={11}
                                         className="text-center"
                                     >
                                         No Products Found

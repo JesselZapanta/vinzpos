@@ -141,3 +141,32 @@
         @apply bg-background text-foreground;
     }
 }
+
+@media print {
+    body {
+        background: #fff !important;
+    }
+
+    body * {
+        visibility: hidden;
+    }
+
+    .print-receipt,
+    .print-receipt * {
+        visibility: visible;
+        color: #000 !important;
+        border-color: #000 !important;
+        background: transparent !important;
+    }
+
+    .print-receipt {
+        display: block !important;
+        position: absolute;
+        top: 0;
+        left: 0;
+        box-sizing: border-box !important;
+        width: 57mm !important;
+        padding: 2mm;
+        font-size: 10px !important;
+    }
+}

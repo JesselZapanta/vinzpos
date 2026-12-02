@@ -7,11 +7,11 @@ use Illuminate\Support\Facades\DB;
 class GenerateDocumentNumber
 {
     /**
-     * Get the next sequence number for the given document type.
+     * Get the next sequence number for the given document type and period.
      */
-    public function nextNumber(string $documentType): int
+    public function nextNumber(string $documentType, ?string $period = null): int
     {
-        $period = now()->format('Y');
+        $period ??= now()->format('Y');
 
         DB::table('document_sequences')->insertOrIgnore([
             'document_type' => $documentType,

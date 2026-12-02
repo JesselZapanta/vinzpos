@@ -179,6 +179,11 @@ export default function Store({ storeSetting }: { storeSetting: StoreSetting }) 
                                 </div>
 
                                 <div className="flex items-end gap-2 pb-2">
+                                    <input
+                                        type="hidden"
+                                        name="prices_include_tax"
+                                        value="0"
+                                    />
                                     <Checkbox
                                         id="prices_include_tax"
                                         name="prices_include_tax"
