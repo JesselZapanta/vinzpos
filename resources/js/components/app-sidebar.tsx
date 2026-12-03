@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     BadgeCheck,
+    Ban,
     BookOpen,
     ClipboardList,
     FolderGit2,
@@ -75,6 +76,11 @@ const adminNavItems: NavItem[] = [
         title: 'Returns & Refunds',
         href: '/admin/returns',
         icon: RotateCcw,
+    },
+    {
+        title: 'Void Sales',
+        href: '/admin/void-sales',
+        icon: Ban,
     },
 ];
 

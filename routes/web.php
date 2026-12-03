@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ReturnController as AdminReturnController;
 use App\Http\Controllers\Admin\SalesHistory as AdminSalesHistory;
 use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\VoidSaleController as AdminVoidSaleController;
 use App\Http\Controllers\Cashier\DashboardController as CashierDashboardController;
 use App\Http\Controllers\Cashier\PosController as CashierPosController;
 use App\Http\Controllers\Cashier\ReturnController as CashierReturnController;
@@ -77,6 +78,13 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/returns/sales/{id}', [AdminReturnController::class, 'sale'])->name('returns.sale');
     Route::get('/returns/{id}/show', [AdminReturnController::class, 'show'])->name('returns.show');
     Route::post('/returns', [AdminReturnController::class, 'store'])->name('returns.store');
+
+    Route::get('/void-sales', [AdminVoidSaleController::class, 'index'])->name('void-sales');
+    Route::get('/void-sales/getdata', [AdminVoidSaleController::class, 'getdata'])->name('void-sales.getdata');
+    Route::get('/void-sales/search', [AdminVoidSaleController::class, 'search'])->name('void-sales.search');
+    Route::get('/void-sales/{id}/show', [AdminVoidSaleController::class, 'show'])->name('void-sales.show');
+    Route::post('/void-sales', [AdminVoidSaleController::class, 'store'])->name('void-sales.store');
+    Route::post('/void-sales/{id}/reverse', [AdminVoidSaleController::class, 'reverse'])->name('void-sales.reverse');
 });
 
 Route::middleware(['auth', 'role:cashier'])->prefix('cashier')->name('cashier.')->group(function () {

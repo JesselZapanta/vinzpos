@@ -54,6 +54,7 @@ export type Sale = {
     items?: SaleItem[];
     payments?: Payment[];
     items_count?: number;
+    returns_count?: number;
 };
 
 export type ReturnItem = {
