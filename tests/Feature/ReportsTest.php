@@ -1,0 +1,271 @@
+<?php
+
+use App\Models\Category;
+use App\Models\Customer;
+use App\Models\Payment;
+use App\Models\Product;
+use App\Models\Sale;
+use App\Models\SaleItem;
+use App\Models\SaleReturn;
+use App\Models\StockMovement;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+
+uses(RefreshDatabase::class);
+
+function reportsUser(string $email, int $roleId): User
+{
+    return User::create([
+        'first_name' => 'Report',
+        'last_name' => 'User',
+        'role_id' => $roleId,
+        'email' => $email,
+        'password' => Hash::make('password'),
+        'status' => true,
+    ]);
+}
+
+function reportsSale(User $cashier, string $invoice, int $quantity = 2, string $status = 'completed'): Sale
+{
+    $category = Category::create([
+        'name' => fake()->unique()->word(),
+        'status' => true,
+    ]);
+
+    $product = Product::create([
+        'sku' => fake()->unique()->numerify('RPT-#####'),
+        'barcode' => fake()->unique()->numerify('95#########'),
+        'name' => 'Report Product',
+        'category_id' => $category->id,
+        'unit' => 'pc',
+        'cost_price' => 100,
+        'selling_price' => 500,
+        'reorder_level' => 1,
+        'status' => true,
+    ]);
+
+    $customer = Customer::create([
+        'first_name' => 'Rosa',
+        'last_name' => 'Lopez',
+        'tin' => '444-555-666',
+    ]);
+
+    StockMovement::create([
+        'product_id' => $product->id,
+        'user_id' => $cashier->id,
+        'type' => 'opening',
+        'quantity' => 2,
+        'unit_cost' => 100,
+        'reference_type' => 'opening',
+        'notes' => 'Opening stock',
+        'occurred_at' => now(),
+    ]);
+
+    $sale = Sale::create([
+        'invoice_number' => $invoice,
+        'cashier_id' => $cashier->id,
+        'customer_id' => $customer->id,
+        'status' => $status,
+        'subtotal' => 500 * $quantity,
+        'discount_total' => 0,
+        'tax_total' => 0,
+        'total' => 500 * $quantity,
+        'sold_at' => now(),
+    ]);
+
+    SaleItem::create([
+        'sale_id' => $sale->id,
+        'product_id' => $product->id,
+        'product_name' => $product->name,
+        'sku' => $product->sku,
+        'quantity' => $quantity,
+        'unit_price' => 500,
+        'discount_amount' => 0,
+        'line_total' => 500 * $quantity,
+    ]);
+
+    StockMovement::create([
+        'product_id' => $product->id,
+        'user_id' => $cashier->id,
+        'type' => 'sale',
+        'quantity' => -$quantity,
+        'unit_cost' => 100,
+        'reference_type' => 'sale',
+        'reference_id' => $sale->id,
+        'notes' => "Sold via {$invoice}",
+        'occurred_at' => now(),
+    ]);
+
+    Payment::create([
+        'sale_id' => $sale->id,
+        'method' => 'cash',
+        'amount' => 500 * $quantity,
+    ]);
+
+    return $sale;
+}
+
+function reportsReturn(Sale $sale, User $user, int $quantity = 1): void
+{
+    $return = SaleReturn::create([
+        'return_number' => fake()->unique()->numerify('RET-RPT-#####'),
+        'sale_id' => $sale->id,
+        'user_id' => $user->id,
+        'reason' => 'Report test',
+        'total_refund' => 500 * $quantity,
+        'returned_at' => now(),
+    ]);
+
+    $return->items()->create([
+        'sale_item_id' => $sale->items()->first()->id,
+        'quantity' => $quantity,
+        'line_refund' => 500 * $quantity,
+    ]);
+
+    StockMovement::create([
+        'product_id' => $sale->items()->first()->product_id,
+        'user_id' => $user->id,
+        'type' => 'return',
+        'quantity' => $quantity,
+        'unit_cost' => 100,
+        'reference_type' => 'return',
+        'reference_id' => $return->id,
+        'notes' => "Returned via {$return->return_number}",
+        'occurred_at' => now(),
+    ]);
+}
+
+test('admin and cashier can open reports and dashboards', function () {
+    $this->actingAs(reportsUser('admin-reports@example.com', 1))
+        ->get(route('admin.reports'))
+        ->assertOk();
+
+    $this->get(route('admin.dashboard'))->assertOk();
+
+    $this->actingAs(reportsUser('cashier-reports@example.com', 2))
+        ->get(route('cashier.reports'))
+        ->assertOk();
+
+    $this->get(route('cashier.dashboard'))->assertOk();
+});
+
+test('roles cannot access each others reports', function () {
+    $this->actingAs(reportsUser('cashier-denied@example.com', 2));
+
+    $this->get(route('admin.reports'))->assertForbidden();
+    $this->getJson(route('admin.reports.data', ['type' => 'summary']))->assertForbidden();
+
+    $this->actingAs(reportsUser('admin-denied@example.com', 1));
+
+    $this->get(route('cashier.reports'))->assertForbidden();
+    $this->getJson(route('cashier.reports.data', ['type' => 'summary']))->assertForbidden();
+});
+
+test('sales summary excludes voided sales and subtracts refunds', function () {
+    $cashier = reportsUser('cashier-summary@example.com', 2);
+    $other = reportsUser('cashier-other@example.com', 2);
+    $sale = reportsSale($cashier, 'INV-RPT-0001', 2);
+    reportsSale($cashier, 'INV-RPT-0002', 1, 'voided');
+    reportsSale($other, 'INV-RPT-0003', 1);
+    reportsReturn($sale, $cashier);
+
+    $today = now()->toDateString();
+    $admin = reportsUser('admin-summary@example.com', 1);
+
+    $this->actingAs($admin)
+        ->getJson(route('admin.reports.data', [
+            'type' => 'summary',
+            'date_from' => $today,
+            'date_to' => $today,
+        ]))
+        ->assertOk()
+        ->assertJsonPath('totals.gross', 1500)
+        ->assertJsonPath('totals.refunds', 500)
+        ->assertJsonPath('totals.net', 1000)
+        ->assertJsonPath('totals.transactions', 2);
+
+    $this->actingAs($cashier)
+        ->getJson(route('cashier.reports.data', [
+            'type' => 'summary',
+            'date_from' => $today,
+            'date_to' => $today,
+        ]))
+        ->assertOk()
+        ->assertJsonPath('totals.gross', 1000)
+        ->assertJsonPath('totals.refunds', 500)
+        ->assertJsonPath('totals.net', 500)
+        ->assertJsonPath('totals.transactions', 1);
+});
+
+test('sales by product aggregates units refunds and net for the cashier', function () {
+    $cashier = reportsUser('cashier-product@example.com', 2);
+    $other = reportsUser('cashier-product-other@example.com', 2);
+    $sale = reportsSale($cashier, 'INV-RPT-0010', 2);
+    reportsSale($other, 'INV-RPT-0011', 1);
+    reportsReturn($sale, $cashier);
+
+    $this->actingAs($cashier)
+        ->getJson(route('cashier.reports.data', ['type' => 'products']))
+        ->assertOk()
+        ->assertJsonCount(1, 'rows')
+        ->assertJsonPath('rows.0.units_sold', 2)
+        ->assertJsonPath('rows.0.returned_qty', 1)
+        ->assertJsonPath('rows.0.net_units', 1)
+        ->assertJsonPath('rows.0.gross', 1000)
+        ->assertJsonPath('rows.0.refunds', 500)
+        ->assertJsonPath('rows.0.net', 500);
+});
+
+test('admin reports provide cashiers inventory low stock movements and returns', function () {
+    $cashier = reportsUser('cashier-admin-reports@example.com', 2);
+    $sale = reportsSale($cashier, 'INV-RPT-0020', 2);
+    reportsReturn($sale, $cashier);
+
+    $this->actingAs(reportsUser('admin-all@example.com', 1));
+
+    $this->getJson(route('admin.reports.data', ['type' => 'cashiers']))
+        ->assertOk()
+        ->assertJsonCount(1, 'rows')
+        ->assertJsonPath('rows.0.transactions', 1);
+
+    $this->getJson(route('admin.reports.data', ['type' => 'inventory']))
+        ->assertOk()
+        ->assertJsonPath('totals.products', 1)
+        ->assertJsonPath('totals.units', 1)
+        ->assertJsonPath('totals.cost_value', 100)
+        ->assertJsonPath('totals.selling_value', 500);
+
+    $this->getJson(route('admin.reports.data', ['type' => 'low_stock']))
+        ->assertOk()
+        ->assertJsonCount(1, 'rows')
+        ->assertJsonPath('rows.0.on_hand', 1);
+
+    $this->getJson(route('admin.reports.data', ['type' => 'movements']))
+        ->assertOk()
+        ->assertJsonPath('rows.0.type', 'return');
+
+    $this->getJson(route('admin.reports.data', ['type' => 'returns']))
+        ->assertOk()
+        ->assertJsonCount(1, 'rows')
+        ->assertJsonPath('rows.0.returns_count', 1)
+        ->assertJsonPath('rows.0.refunds', 500);
+});
+
+test('reports export csv and reject invalid report types', function () {
+    $cashier = reportsUser('cashier-export@example.com', 2);
+    $sale = reportsSale($cashier, 'INV-RPT-0030', 1);
+    reportsReturn($sale, $cashier);
+
+    $admin = reportsUser('admin-export@example.com', 1);
+    $this->actingAs($admin);
+
+    $response = $this->get(route('admin.reports.export', ['type' => 'summary']))
+        ->assertOk();
+
+    expect($response->streamedContent())->toContain('Gross sales', 'Net sales');
+
+    $this->getJson(route('admin.reports.data', ['type' => 'unknown']))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('type');
+});

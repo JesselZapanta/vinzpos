@@ -2,13 +2,23 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\ReportQueries;
 use App\Http\Controllers\Controller;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
+    public function __construct(public ReportQueries $queries) {}
+
     public function index(): Response
     {
-        return inertia('Admin/dashboard');
+        $today = now()->toDateString();
+
+        return inertia('Admin/dashboard', [
+            'summary' => $this->queries->summary($today, $today, null),
+            'lowStock' => $this->queries->lowStock(),
+            'recentSales' => $this->queries->recentSales(null),
+            'recentMovements' => $this->queries->recentMovements(),
+        ]);
     }
 }

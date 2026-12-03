@@ -90,6 +90,52 @@ export type ReturnableSale = Omit<Sale, 'items'> & {
     items: ReturnableSaleItem[];
 };
 
+export type ReportColumn = {
+    key: string;
+    label: string;
+};
+
+export type ReportResult = {
+    report: string;
+    columns: ReportColumn[];
+    rows: Array<Record<string, string | number | null>>;
+    totals: Record<string, number> | null;
+};
+
+export type DashboardData = {
+    summary: {
+        gross: number;
+        discounts: number;
+        tax: number;
+        refunds: number;
+        net: number;
+        transactions: number;
+        returns_count: number;
+    };
+    lowStock: Array<{
+        id: number;
+        product: string;
+        sku: string;
+        on_hand: number;
+        reorder_level: number;
+    }>;
+    recentSales: Array<{
+        id: number;
+        invoice_number: string;
+        customer: string;
+        total: number;
+        status: string;
+        sold_at: string;
+    }>;
+    recentMovements: Array<{
+        id: number;
+        product: string;
+        type: string;
+        quantity: number;
+        occurred_at: string;
+    }>;
+};
+
 export type PurchaseOrderItem = {
     id: number;
     purchase_order_id: number;

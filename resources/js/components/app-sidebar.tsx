@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     BadgeCheck,
     Ban,
+    BarChart3,
     BookOpen,
     ClipboardList,
     FolderGit2,
@@ -82,6 +83,11 @@ const adminNavItems: NavItem[] = [
         href: '/admin/void-sales',
         icon: Ban,
     },
+    {
+        title: 'Reports',
+        href: '/admin/reports',
+        icon: BarChart3,
+    },
 ];
 
 const cashierNavItems: NavItem[] = [
@@ -104,6 +110,11 @@ const cashierNavItems: NavItem[] = [
         title: 'Returns & Refunds',
         href: '/cashier/returns',
         icon: RotateCcw,
+    },
+    {
+        title: 'Reports',
+        href: '/cashier/reports',
+        icon: BarChart3,
     },
 ];
 

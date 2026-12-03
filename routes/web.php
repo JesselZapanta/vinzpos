@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\PurchaseOrderController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\ReturnController as AdminReturnController;
 use App\Http\Controllers\Admin\SalesHistory as AdminSalesHistory;
 use App\Http\Controllers\Admin\SupplierController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VoidSaleController as AdminVoidSaleController;
 use App\Http\Controllers\Cashier\DashboardController as CashierDashboardController;
 use App\Http\Controllers\Cashier\PosController as CashierPosController;
+use App\Http\Controllers\Cashier\ReportController as CashierReportController;
 use App\Http\Controllers\Cashier\ReturnController as CashierReturnController;
 use App\Http\Controllers\Cashier\SalesHistory as CashierSalesHistory;
 use App\Http\Controllers\DashboardController;
@@ -85,6 +87,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/void-sales/{id}/show', [AdminVoidSaleController::class, 'show'])->name('void-sales.show');
     Route::post('/void-sales', [AdminVoidSaleController::class, 'store'])->name('void-sales.store');
     Route::post('/void-sales/{id}/reverse', [AdminVoidSaleController::class, 'reverse'])->name('void-sales.reverse');
+
+    Route::get('/reports', [AdminReportController::class, 'index'])->name('reports');
+    Route::get('/reports/data', [AdminReportController::class, 'data'])->name('reports.data');
+    Route::get('/reports/export', [AdminReportController::class, 'export'])->name('reports.export');
 });
 
 Route::middleware(['auth', 'role:cashier'])->prefix('cashier')->name('cashier.')->group(function () {
@@ -101,6 +107,10 @@ Route::middleware(['auth', 'role:cashier'])->prefix('cashier')->name('cashier.')
     Route::get('/returns/sales/{id}', [CashierReturnController::class, 'sale'])->name('returns.sale');
     Route::get('/returns/{id}/show', [CashierReturnController::class, 'show'])->name('returns.show');
     Route::post('/returns', [CashierReturnController::class, 'store'])->name('returns.store');
+
+    Route::get('/reports', [CashierReportController::class, 'index'])->name('reports');
+    Route::get('/reports/data', [CashierReportController::class, 'data'])->name('reports.data');
+    Route::get('/reports/export', [CashierReportController::class, 'export'])->name('reports.export');
 });
 
 require __DIR__.'/settings.php';
