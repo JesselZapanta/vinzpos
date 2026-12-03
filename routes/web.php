@@ -5,10 +5,14 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\PurchaseOrderController;
+use App\Http\Controllers\Admin\ReturnController as AdminReturnController;
+use App\Http\Controllers\Admin\SalesHistory as AdminSalesHistory;
 use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Cashier\DashboardController as CashierDashboardController;
 use App\Http\Controllers\Cashier\PosController as CashierPosController;
+use App\Http\Controllers\Cashier\ReturnController as CashierReturnController;
+use App\Http\Controllers\Cashier\SalesHistory as CashierSalesHistory;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
@@ -62,12 +66,33 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/purchase-orders/{id}/order', [PurchaseOrderController::class, 'order'])->name('purchase-orders.order');
     Route::post('/purchase-orders/{id}/receive', [PurchaseOrderController::class, 'receive'])->name('purchase-orders.receive');
     Route::post('/purchase-orders/{id}/cancel', [PurchaseOrderController::class, 'cancel'])->name('purchase-orders.cancel');
+
+    Route::get('/sales-history', [AdminSalesHistory::class, 'index'])->name('sales-history');
+    Route::get('/sales-history/getdata', [AdminSalesHistory::class, 'getdata'])->name('sales-history.getdata');
+    Route::get('/sales-history/{id}/show', [AdminSalesHistory::class, 'show'])->name('sales-history.show');
+
+    Route::get('/returns', [AdminReturnController::class, 'index'])->name('returns');
+    Route::get('/returns/getdata', [AdminReturnController::class, 'getdata'])->name('returns.getdata');
+    Route::get('/returns/sales', [AdminReturnController::class, 'sales'])->name('returns.sales');
+    Route::get('/returns/sales/{id}', [AdminReturnController::class, 'sale'])->name('returns.sale');
+    Route::get('/returns/{id}/show', [AdminReturnController::class, 'show'])->name('returns.show');
+    Route::post('/returns', [AdminReturnController::class, 'store'])->name('returns.store');
 });
 
 Route::middleware(['auth', 'role:cashier'])->prefix('cashier')->name('cashier.')->group(function () {
     Route::get('/dashboard', [CashierDashboardController::class, 'index'])->name('dashboard');
     Route::get('/pos', [CashierPosController::class, 'index'])->name('pos');
     Route::post('/pos', [CashierPosController::class, 'store'])->name('pos.store');
+    Route::get('/sales-history', [CashierSalesHistory::class, 'index'])->name('sales-history');
+    Route::get('/sales-history/getdata', [CashierSalesHistory::class, 'getdata'])->name('sales-history.getdata');
+    Route::get('/sales-history/{id}/show', [CashierSalesHistory::class, 'show'])->name('sales-history.show');
+
+    Route::get('/returns', [CashierReturnController::class, 'index'])->name('returns');
+    Route::get('/returns/getdata', [CashierReturnController::class, 'getdata'])->name('returns.getdata');
+    Route::get('/returns/sales', [CashierReturnController::class, 'sales'])->name('returns.sales');
+    Route::get('/returns/sales/{id}', [CashierReturnController::class, 'sale'])->name('returns.sale');
+    Route::get('/returns/{id}/show', [CashierReturnController::class, 'show'])->name('returns.show');
+    Route::post('/returns', [CashierReturnController::class, 'store'])->name('returns.store');
 });
 
 require __DIR__.'/settings.php';

@@ -456,8 +456,6 @@ Paid amount = `SUM(payments.amount)`; change = paid − total (computed, not sto
 | sale_id | bigint unsigned | FK → sales.id, restrict, not null |
 | user_id | bigint unsigned | FK → users.id, restrict, not null |
 | reason | text | not null |
-| refund_method | enum | same domain as payment methods |
-| refund_reference | varchar(100) | nullable |
 | total_refund | decimal(12,2) | not null |
 | returned_at | timestamp | not null |
 | timestamps | | |

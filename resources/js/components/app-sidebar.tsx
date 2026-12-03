@@ -1,5 +1,18 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BadgeCheck, BookOpen, ClipboardList, FolderGit2, LayoutGrid, Package, ShoppingCart, Tags, Truck, Users } from 'lucide-react';
+import {
+    BadgeCheck,
+    BookOpen,
+    ClipboardList,
+    FolderGit2,
+    LayoutGrid,
+    Package,
+    Receipt,
+    RotateCcw,
+    ShoppingCart,
+    Tags,
+    Truck,
+    Users,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -53,6 +66,16 @@ const adminNavItems: NavItem[] = [
         href: '/admin/purchase-orders',
         icon: ClipboardList,
     },
+    {
+        title: 'Sales History',
+        href: '/admin/sales-history',
+        icon: Receipt,
+    },
+    {
+        title: 'Returns & Refunds',
+        href: '/admin/returns',
+        icon: RotateCcw,
+    },
 ];
 
 const cashierNavItems: NavItem[] = [
@@ -65,6 +88,16 @@ const cashierNavItems: NavItem[] = [
         title: 'Point of Sale',
         href: pos(),
         icon: ShoppingCart,
+    },
+    {
+        title: 'Sales History',
+        href: '/cashier/sales-history',
+        icon: Receipt,
+    },
+    {
+        title: 'Returns & Refunds',
+        href: '/cashier/returns',
+        icon: RotateCcw,
     },
 ];
 

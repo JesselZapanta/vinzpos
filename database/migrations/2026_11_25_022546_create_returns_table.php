@@ -17,8 +17,6 @@ return new class extends Migration
             $table->foreignId('sale_id')->constrained()->restrictOnDelete();
             $table->foreignId('user_id')->constrained()->restrictOnDelete();
             $table->text('reason');
-            $table->enum('refund_method', ['cash', 'gcash', 'maya', 'card', 'bank_transfer']);
-            $table->string('refund_reference', 100)->nullable();
             $table->decimal('total_refund', 12, 2);
             $table->timestamp('returned_at')->useCurrent();
             $table->timestamps();

@@ -6,6 +6,87 @@ export type Types = {
     product: Product;
     supplier: Supplier;
     purchaseOrder: PurchaseOrder;
+    sale: Sale;
+};
+
+export type Customer = {
+    id: number;
+    first_name: string | null;
+    last_name: string | null;
+    tin: string | null;
+};
+
+export type SaleItem = {
+    id: number;
+    sale_id: number;
+    product_id: number;
+    product_name: string;
+    sku: string;
+    quantity: number;
+    unit_price: number | string;
+    discount_amount: number | string;
+    line_total: number | string;
+};
+
+export type Payment = {
+    id: number;
+    sale_id: number;
+    method: 'cash' | 'gcash' | 'maya' | 'card' | 'bank_transfer';
+    amount: number | string;
+    reference_number: string | null;
+};
+
+export type Sale = {
+    id: number;
+    invoice_number: string;
+    cashier_id: number;
+    customer_id: number | null;
+    status: 'completed' | 'voided';
+    subtotal: number | string;
+    discount_total: number | string;
+    tax_total: number | string;
+    total: number | string;
+    notes: string | null;
+    sold_at: string;
+    created_at: string;
+    cashier?: Pick<User, 'id' | 'first_name' | 'last_name'>;
+    customer?: Customer | null;
+    items?: SaleItem[];
+    payments?: Payment[];
+    items_count?: number;
+};
+
+export type ReturnItem = {
+    id: number;
+    return_id: number;
+    sale_item_id: number;
+    quantity: number;
+    line_refund: number | string;
+    sale_item?: SaleItem;
+};
+
+export type ReturnDocument = {
+    id: number;
+    return_number: string;
+    sale_id: number;
+    user_id: number;
+    reason: string;
+    total_refund: number | string;
+    returned_at: string;
+    created_at: string;
+    sale?: Sale | null;
+    user?: Pick<User, 'id' | 'first_name' | 'last_name'> | null;
+    items?: ReturnItem[];
+    items_count?: number;
+};
+
+export type ReturnableSaleItem = SaleItem & {
+    returned_quantity: number;
+    remaining_quantity: number;
+};
+
+export type ReturnableSale = Omit<Sale, 'items'> & {
+    items: ReturnableSaleItem[];
 };
 
 export type PurchaseOrderItem = {
@@ -55,14 +136,14 @@ export type Category = {
     name: string;
     description: string | null;
     status: boolean;
-}
+};
 
 export type Brand = {
     id: number;
     name: string;
     description: string | null;
     status: boolean;
-}
+};
 
 export type StoreSetting = {
     id?: number;
@@ -82,20 +163,20 @@ export type StoreSetting = {
     receipt_footer: string | null;
     invoice_prefix: string;
     return_prefix: string;
-}
+};
 
 export type Product = {
-    id: number; 
-    sku: string; 
-    barcode: string; 
-    name: string; 
-    category_id: number; 
-    brand_id: number | null; 
-    description: string; 
-    unit: string; 
-    cost_price: number; 
-    selling_price: number; 
-    reorder_level: number; 
-    on_hand?: number; 
-    status: boolean; 
-}
+    id: number;
+    sku: string;
+    barcode: string;
+    name: string;
+    category_id: number;
+    brand_id: number | null;
+    description: string;
+    unit: string;
+    cost_price: number;
+    selling_price: number;
+    reorder_level: number;
+    on_hand?: number;
+    status: boolean;
+};
