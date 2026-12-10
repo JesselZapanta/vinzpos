@@ -21,6 +21,13 @@ import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
     Table,
     TableBody,
     TableCell,
@@ -389,32 +396,45 @@ function ChartCard({
     );
 }
 
-function Metric({
+function HeroStat({
     icon: Icon,
     label,
     previous,
     value,
     change,
+    tone,
 }: {
     icon: LucideIcon;
     label: string;
     previous: string;
     value: string;
     change: number | null;
+    tone: string;
 }) {
     return (
-        <div className="bg-card p-5">
-            <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                <Icon className="h-4 w-4" aria-hidden="true" />
-                {label}
+        <div className="bg-card p-4 sm:p-5">
+            <div className="flex items-center gap-2">
+                <span
+                    className={cn(
+                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+                        tone,
+                    )}
+                >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <dt className="text-[10px] leading-tight font-medium tracking-[0.08em] text-slate-500 uppercase sm:tracking-[0.12em] dark:text-slate-400">
+                    {label}
+                </dt>
             </div>
-            <p className="mt-3 text-[11px] text-slate-400">{previous}</p>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-                <p className="text-2xl font-semibold tracking-tight tabular-nums">
+            <dd className="mt-2 flex flex-wrap items-center gap-2">
+                <span className="text-lg font-semibold tracking-tight tabular-nums">
                     {value}
-                </p>
+                </span>
                 <ChangeBadge value={change} />
-            </div>
+            </dd>
+            <p className="mt-0.5 truncate text-[10px] text-slate-400 dark:text-slate-500">
+                {previous}
+            </p>
         </div>
     );
 }
@@ -490,32 +510,98 @@ function TransactionsPanel({ sales }: { sales: DashboardData['recentSales'] }) {
                                 }
                                 placeholder="Search invoice or customer"
                                 aria-label="Search transactions"
-                                className="h-10 rounded-lg border-black/10 bg-[#F7F8F4] pl-9 text-sm shadow-none dark:border-white/10 dark:bg-white/5"
+                                className="h-11 rounded-lg border-black/10 bg-[#F7F8F4] pl-9 text-sm shadow-none sm:h-10 dark:border-white/10 dark:bg-white/5"
                             />
                         </div>
 
-                        <select
+                        <Select
                             value={status}
-                            onChange={(event) =>
+                            onValueChange={(value) =>
                                 setStatus(
-                                    event.target.value as
-                                        | 'all'
-                                        | 'completed'
-                                        | 'voided',
+                                    value as 'all' | 'completed' | 'voided',
                                 )
                             }
-                            aria-label="Filter transactions by status"
-                            className="h-10 rounded-lg border border-black/10 bg-[#F7F8F4] px-3 text-sm text-slate-600 shadow-none outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
                         >
-                            <option value="all">All statuses</option>
-                            <option value="completed">Completed</option>
-                            <option value="voided">Voided</option>
-                        </select>
+                            <SelectTrigger
+                                aria-label="Filter transactions by status"
+                                className="h-11! w-full rounded-lg border-black/10 bg-[#F7F8F4] px-3 text-sm shadow-none sm:h-10! sm:w-36 dark:border-white/10 dark:bg-white/5"
+                            >
+                                <SelectValue placeholder="All statuses" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">
+                                    All statuses
+                                </SelectItem>
+                                <SelectItem value="completed">
+                                    Completed
+                                </SelectItem>
+                                <SelectItem value="voided">Voided</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
                 </div>
             </header>
 
-            <div className="overflow-x-auto">
+            <div className="divide-y divide-black/5 md:hidden dark:divide-white/5">
+                {filtered.length > 0 ? (
+                    filtered.map((sale) => {
+                        const voided = sale.status === 'voided';
+
+                        return (
+                            <div
+                                key={sale.id}
+                                className="flex items-start justify-between gap-3 px-4 py-3"
+                            >
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-sm font-semibold">
+                                        {sale.invoice_number}
+                                    </p>
+                                    <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                                        {sale.customer}
+                                    </p>
+                                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                                        <span
+                                            className={cn(
+                                                'inline-flex shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase',
+                                                voided
+                                                    ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300'
+                                                    : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
+                                            )}
+                                        >
+                                            {voided ? 'Voided' : 'Completed'}
+                                        </span>
+                                        <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                                            {relativeDay(sale.sold_at)}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="flex shrink-0 flex-col items-end gap-1.5">
+                                    <p className="text-sm font-semibold whitespace-nowrap tabular-nums">
+                                        {currency(Number(sale.total))}
+                                    </p>
+                                    <Link
+                                        href={showSale(sale.id)}
+                                        prefetch
+                                        aria-label={`View ${sale.invoice_number}`}
+                                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-[#EDF3FF] hover:text-[#0B4EA2] sm:h-9 sm:w-9 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white"
+                                    >
+                                        <ArrowUpRight
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </Link>
+                                </div>
+                            </div>
+                        );
+                    })
+                ) : (
+                    <p className="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+                        No transactions match your filters.
+                    </p>
+                )}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
                 <Table>
                     <TableHeader>
                         <TableRow className="border-black/5 bg-[#F7F8F4] hover:bg-[#F7F8F4] dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/5">
@@ -533,7 +619,12 @@ function TransactionsPanel({ sales }: { sales: DashboardData['recentSales'] }) {
                             <TableHead className={tableHeadClass}>
                                 Status
                             </TableHead>
-                            <TableHead className={tableHeadClass}>
+                            <TableHead
+                                className={cn(
+                                    tableHeadClass,
+                                    'hidden lg:table-cell',
+                                )}
+                            >
                                 Date
                             </TableHead>
                             <TableHead className="w-12">
@@ -583,7 +674,7 @@ function TransactionsPanel({ sales }: { sales: DashboardData['recentSales'] }) {
                                                     : 'Completed'}
                                             </span>
                                         </TableCell>
-                                        <TableCell className="text-xs whitespace-nowrap text-slate-500 dark:text-slate-400">
+                                        <TableCell className="hidden text-xs whitespace-nowrap text-slate-500 lg:table-cell dark:text-slate-400">
                                             {relativeDay(sale.sold_at)}
                                         </TableCell>
                                         <TableCell>
@@ -637,17 +728,27 @@ function TransactionsPanel({ sales }: { sales: DashboardData['recentSales'] }) {
 function LowStockPanel({ items }: { items: DashboardData['lowStock'] }) {
     return (
         <section className="overflow-hidden rounded-2xl border border-black/5 bg-card shadow-sm dark:border-white/5">
-            <header className="flex items-center justify-between gap-3 border-b border-black/5 px-4 py-4 dark:border-white/5">
-                <div>
-                    <h2 className="text-sm font-semibold">Low stock</h2>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                        Products at or below their reorder level
-                    </p>
+            <header className="flex flex-col gap-2 border-b border-black/5 px-4 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300">
+                        <TriangleAlert className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                            <h2 className="text-sm font-semibold">Low stock</h2>
+                            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                                {items.length}
+                            </span>
+                        </div>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                            Products at or below their reorder level
+                        </p>
+                    </div>
                 </div>
                 <Link
                     href={adminProducts()}
                     prefetch
-                    className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-[#0B4EA2] transition-colors hover:text-[#0B1220] dark:text-[#93C5FD] dark:hover:text-white"
+                    className="inline-flex shrink-0 items-center gap-1.5 self-start text-xs font-medium text-[#0B4EA2] transition-colors hover:text-[#0B1220] sm:self-auto dark:text-[#93C5FD] dark:hover:text-white"
                 >
                     View products
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -711,13 +812,23 @@ function MovementsPanel({
 
     return (
         <section className="overflow-hidden rounded-2xl border border-black/5 bg-card shadow-sm dark:border-white/5">
-            <header className="border-b border-black/5 px-4 py-4 dark:border-white/5">
-                <h2 className="text-sm font-semibold">
-                    Recent stock movements
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    Latest stock in and out across the store
-                </p>
+            <header className="flex items-center gap-2.5 border-b border-black/5 px-4 py-4 dark:border-white/5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EDF3FF] text-[#0B4EA2] dark:bg-[#93C5FD]/10 dark:text-[#93C5FD]">
+                    <Boxes className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                        <h2 className="text-sm font-semibold">
+                            Recent stock movements
+                        </h2>
+                        <span className="rounded-full bg-[#EDF3FF] px-2 py-0.5 text-[10px] font-semibold text-[#0B4EA2] dark:bg-[#93C5FD]/10 dark:text-[#93C5FD]">
+                            {recent.length}
+                        </span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        Latest stock in and out across the store
+                    </p>
+                </div>
             </header>
 
             {recent.length > 0 ? (
@@ -773,6 +884,7 @@ function MovementsPanel({
 }
 
 export default function Dashboard({
+    summary,
     trend,
     lowStock,
     recentSales,
@@ -850,56 +962,146 @@ export default function Dashboard({
             date_to: periodEnd,
         },
     });
-    const previousLabel = `previous ${period} days`;
 
     return (
         <>
             <Head title="Dashboard" />
 
             <div className="flex flex-1 flex-col gap-5 p-4 sm:p-5 lg:p-6">
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <section className="relative overflow-hidden rounded-2xl border border-black/5 bg-linear-to-br from-[#F7FAFF] via-white to-[#FFFDF5] shadow-sm dark:border-white/5 dark:bg-card dark:bg-none">
                     <div
-                        className="inline-flex w-fit rounded-lg border border-black/5 bg-[#F7F8F4] p-1 shadow-sm dark:border-white/5 dark:bg-white/5"
-                        role="group"
-                        aria-label="Reporting period"
-                    >
-                        {periods.map((option) => (
-                            <button
-                                key={option.days}
-                                type="button"
-                                onClick={() => setPeriod(option.days)}
-                                aria-pressed={period === option.days}
-                                className={cn(
-                                    'h-8 rounded-md px-3 text-xs font-medium transition-colors',
-                                    period === option.days
-                                        ? 'bg-[#0B1220] text-white shadow-sm dark:bg-white dark:text-[#0B1220]'
-                                        : 'text-slate-600 hover:bg-white hover:text-[#0B1220] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white',
+                        className="pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full bg-[#0B4EA2]/10 dark:bg-[#93C5FD]/10"
+                        aria-hidden="true"
+                    />
+                    <div
+                        className="pointer-events-none absolute -right-24 -bottom-24 h-40 w-40 rounded-full bg-[#FFD400]/20"
+                        aria-hidden="true"
+                    />
+
+                    <div className="relative flex flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
+                        <div className="max-w-xl">
+                            <p className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.18em] text-[#0B4EA2] uppercase dark:text-[#93C5FD]">
+                                <span
+                                    className="h-1.5 w-1.5 rounded-full bg-[#FFD400]"
+                                    aria-hidden="true"
+                                />
+                                Overview
+                            </p>
+                            <h1 className="mt-3 text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">
+                                Dashboard
+                            </h1>
+                            <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                                Monitor sales, stock, and activity across the
+                                store.
+                            </p>
+
+                            <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-black/5 bg-white/70 px-2.5 py-1 font-medium text-slate-600 shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+                                    <ReceiptText
+                                        className="h-3.5 w-3.5 text-[#0B4EA2] dark:text-[#93C5FD]"
+                                        aria-hidden="true"
+                                    />
+                                    Today: {currency(Number(summary.gross))} ·{' '}
+                                    {summary.transactions}{' '}
+                                    {summary.transactions === 1
+                                        ? 'sale'
+                                        : 'sales'}
+                                </span>
+                                {lowStock.length > 0 && (
+                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/60 bg-amber-50 px-2.5 py-1 font-medium text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300">
+                                        <TriangleAlert
+                                            className="h-3.5 w-3.5"
+                                            aria-hidden="true"
+                                        />
+                                        {lowStock.length} low stock
+                                    </span>
                                 )}
+                            </div>
+                        </div>
+
+                        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+                            <div
+                                className="inline-flex w-full rounded-lg border border-black/5 bg-[#F7F8F4] p-1 shadow-sm sm:w-fit dark:border-white/5 dark:bg-white/5"
+                                role="group"
+                                aria-label="Reporting period"
                             >
-                                {option.label}
-                            </button>
-                        ))}
+                                {periods.map((option) => (
+                                    <button
+                                        key={option.days}
+                                        type="button"
+                                        onClick={() => setPeriod(option.days)}
+                                        aria-pressed={period === option.days}
+                                        className={cn(
+                                            'h-11 flex-1 rounded-md px-3 text-xs font-medium whitespace-nowrap transition-colors sm:h-9 sm:flex-none',
+                                            period === option.days
+                                                ? 'bg-[#0B1220] text-white shadow-sm dark:bg-white dark:text-[#0B1220]'
+                                                : 'text-slate-600 hover:bg-white hover:text-[#0B1220] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white',
+                                        )}
+                                    >
+                                        {option.label}
+                                    </button>
+                                ))}
+                            </div>
+
+                            <div className="flex gap-2">
+                                <Button
+                                    asChild
+                                    variant="outline"
+                                    className="h-11 flex-1 rounded-lg border-black/10 bg-white/70 shadow-sm hover:bg-white sm:h-10 sm:flex-none dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+                                >
+                                    <a href={exportHref}>
+                                        <Download className="mr-2 h-4 w-4" />
+                                        Export
+                                    </a>
+                                </Button>
+                                <Button
+                                    asChild
+                                    className="h-11 flex-1 rounded-lg sm:h-10 sm:flex-none"
+                                >
+                                    <Link href={adminProducts()} prefetch>
+                                        <Plus className="mr-2 h-4 w-4" />
+                                        Add product
+                                    </Link>
+                                </Button>
+                            </div>
+                        </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-2">
-                        <Button
-                            asChild
-                            variant="outline"
-                            className="h-10 rounded-lg border-black/10 bg-white/70 shadow-sm hover:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
-                        >
-                            <a href={exportHref}>
-                                <Download className="mr-2 h-4 w-4" />
-                                Export
-                            </a>
-                        </Button>
-                        <Button asChild className="h-10 rounded-lg">
-                            <Link href={adminProducts()} prefetch>
-                                <Plus className="mr-2 h-4 w-4" />
-                                Add product
-                            </Link>
-                        </Button>
-                    </div>
-                </div>
+                    <dl className="relative grid grid-cols-2 gap-px border-t border-black/5 bg-border sm:grid-cols-4 dark:border-white/5">
+                        <HeroStat
+                            icon={Banknote}
+                            label="Gross revenue"
+                            previous={`${currency(previousTotals.gross)} previous ${period} days`}
+                            value={currency(currentTotals.gross)}
+                            change={revenueChange}
+                            tone="bg-[#FFF4C2] text-[#0B1220] dark:bg-[#FFD400]/15 dark:text-[#FFD400]"
+                        />
+                        <HeroStat
+                            icon={Wallet}
+                            label="Net sales"
+                            previous={`${currency(previousTotals.net)} previous ${period} days`}
+                            value={currency(currentTotals.net)}
+                            change={netChange}
+                            tone="bg-[#EDF3FF] text-[#0B4EA2] dark:bg-[#93C5FD]/10 dark:text-[#93C5FD]"
+                        />
+                        <HeroStat
+                            icon={RotateCcw}
+                            label="Refund rate"
+                            previous={`${previousRefundRate.toFixed(1)}% previous ${period} days`}
+                            value={`${refundRate.toFixed(1)}%`}
+                            change={refundRateChange}
+                            tone="bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300"
+                        />
+                        <HeroStat
+                            icon={ReceiptText}
+                            label="Avg. transaction"
+                            previous={`${currency(previousAverageTransaction)} previous ${period} days`}
+                            value={currency(averageTransaction)}
+                            change={averageTransactionChange}
+                            tone="bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300"
+                        />
+                    </dl>
+                </section>
 
                 <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                     <ChartCard
@@ -951,37 +1153,6 @@ export default function Dashboard({
                             tone="rose"
                         />
                     </ChartCard>
-                </div>
-
-                <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-black/5 bg-border shadow-sm sm:grid-cols-2 xl:grid-cols-4 dark:border-white/5">
-                    <Metric
-                        icon={Banknote}
-                        label="Gross revenue"
-                        previous={`${currency(previousTotals.gross)} ${previousLabel}`}
-                        value={currency(currentTotals.gross)}
-                        change={revenueChange}
-                    />
-                    <Metric
-                        icon={Wallet}
-                        label="Net sales"
-                        previous={`${currency(previousTotals.net)} ${previousLabel}`}
-                        value={currency(currentTotals.net)}
-                        change={netChange}
-                    />
-                    <Metric
-                        icon={RotateCcw}
-                        label="Refund rate"
-                        previous={`${previousRefundRate.toFixed(1)}% ${previousLabel}`}
-                        value={`${refundRate.toFixed(1)}%`}
-                        change={refundRateChange}
-                    />
-                    <Metric
-                        icon={ReceiptText}
-                        label="Avg. transaction"
-                        previous={`${currency(previousAverageTransaction)} ${previousLabel}`}
-                        value={currency(averageTransaction)}
-                        change={averageTransactionChange}
-                    />
                 </div>
 
                 <TransactionsPanel sales={recentSales} />
