@@ -191,6 +191,8 @@ export type Supplier = {
     country: string | null;
     notes: string | null;
     status: boolean;
+    purchase_orders_count?: number;
+    created_at?: string;
 };
 
 export type Category = {
