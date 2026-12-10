@@ -35,7 +35,7 @@ import {
     products as adminProducts,
     salesHistory as adminSalesHistory,
 } from '@/routes/admin';
-import { exportMethod as exportReport } from '@/routes/admin/reports';
+import { excel as exportReport } from '@/routes/admin/reports';
 import { show as showSale } from '@/routes/admin/sales-history';
 import type { AdminDashboardData, DashboardData } from '@/types/types';
 

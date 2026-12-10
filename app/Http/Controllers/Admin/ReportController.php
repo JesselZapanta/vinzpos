@@ -2,17 +2,27 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\ReportExcelExport;
+use App\Actions\ReportExportFormatter;
 use App\Actions\ReportQueries;
 use App\Http\Controllers\Controller;
+use App\Models\StoreSetting;
+use Dompdf\Dompdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ReportController extends Controller
 {
-    public function __construct(public ReportQueries $queries) {}
+    public function __construct(
+        public ReportQueries $queries,
+        public ReportExportFormatter $formatter,
+        public ReportExcelExport $excel,
+    ) {}
 
     public function index(): Response
     {
@@ -24,16 +34,108 @@ class ReportController extends Controller
         return response()->json($this->build($this->filters($request)));
     }
 
-    public function export(Request $request): StreamedResponse
+    public function pdf(Request $request): HttpResponse
     {
         $filters = $this->filters($request);
         $result = $this->build($filters);
+        $store = $this->store();
+        $columns = [];
+        $formattedRows = [];
 
-        return $this->queries->csv(
-            $result['columns'],
-            $result['rows'],
-            "{$filters['type']}-".now()->format('Ymd').'.csv',
+        foreach ($result['columns'] as $column) {
+            $key = (string) $column['key'];
+            $rightAligned = $key === 'value';
+
+            foreach ($result['rows'] as $row) {
+                if ($this->formatter->isMoneyColumn($key, $row) || $this->formatter->isNumberColumn($key, $row)) {
+                    $rightAligned = true;
+                    break;
+                }
+            }
+
+            $columns[] = [
+                'key' => $key,
+                'label' => (string) $column['label'],
+                'align' => $rightAligned ? 'right' : 'left',
+            ];
+        }
+
+        foreach ($result['rows'] as $source) {
+            $row = [];
+
+            foreach ($columns as $column) {
+                $key = $column['key'];
+                $row[$key] = $this->formatter->displayValue($key, $source[$key] ?? null, $source);
+            }
+
+            $formattedRows[] = $row;
+        }
+
+        $html = view('reports.pdf', [
+            'store' => $store,
+            'title' => $this->formatter->label((string) $filters['type']),
+            'description' => $this->formatter->description((string) $filters['type']),
+            'period' => $this->formatter->period(
+                (string) ($filters['date_from'] ?? ''),
+                (string) ($filters['date_to'] ?? ''),
+            ),
+            'generatedAt' => now()->format('M j, Y g:i A'),
+            'columns' => $columns,
+            'rows' => $formattedRows,
+            'totalsRow' => $this->formatter->totalsRow($result),
+            'kpis' => $this->formatter->kpis($result),
+            'rowCount' => count($result['rows']),
+            'reportType' => (string) $filters['type'],
+        ])->render();
+
+        $dompdf = new Dompdf([
+            'defaultFont' => 'DejaVu Sans',
+            'isRemoteEnabled' => false,
+            'isHtml5ParserEnabled' => true,
+            'chroot' => base_path(),
+        ]);
+        $dompdf->loadHtml($html, 'UTF-8');
+        $dompdf->setPaper('a4', 'landscape');
+        $dompdf->render();
+        $dompdf->getCanvas()->page_text(
+            40,
+            565,
+            'Page {PAGE_NUM} of {PAGE_COUNT}',
+            'DejaVu Sans',
+            7.5,
+            [0.45, 0.5, 0.55],
         );
+
+        return response($dompdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'
+                .$filters['type'].'-'.now()->format('Ymd').'.pdf"',
+        ]);
+    }
+
+    public function excel(Request $request): BinaryFileResponse
+    {
+        $filters = $this->filters($request);
+        $result = $this->build($filters);
+        $spreadsheet = $this->excel->build($result, $filters, $this->store());
+        $path = tempnam(sys_get_temp_dir(), 'report-');
+
+        if ($path === false) {
+            abort(500, 'Unable to create the report export.');
+        }
+
+        (new Xlsx($spreadsheet))->save($path);
+        $spreadsheet->disconnectWorksheets();
+
+        return response()
+            ->download(
+                $path,
+                "{$filters['type']}-".now()->format('Ymd').'.xlsx',
+                [
+                    'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ],
+            )
+            ->deleteFileAfterSend(true);
     }
 
     /**
@@ -64,6 +166,9 @@ class ReportController extends Controller
 
         if ($type === 'summary') {
             $totals = $this->queries->summary($from, $to, null);
+            $totals['average'] = $totals['transactions'] > 0
+                ? round($totals['gross'] / $totals['transactions'], 2)
+                : 0.0;
 
             return [
                 'report' => $type,
@@ -78,6 +183,7 @@ class ReportController extends Controller
                     ['label' => 'Refunds', 'value' => $totals['refunds']],
                     ['label' => 'Net sales', 'value' => $totals['net']],
                     ['label' => 'Transactions', 'value' => $totals['transactions']],
+                    ['label' => 'Average sale', 'value' => $totals['average']],
                 ],
                 'totals' => $totals,
             ];
@@ -103,6 +209,8 @@ class ReportController extends Controller
         }
 
         if ($type === 'products') {
+            $rows = $this->queries->salesByProduct($from, $to, null);
+
             return [
                 'report' => $type,
                 'columns' => [
@@ -117,12 +225,24 @@ class ReportController extends Controller
                     ['key' => 'cost', 'label' => 'Cost'],
                     ['key' => 'margin', 'label' => 'Margin'],
                 ],
-                'rows' => $this->queries->salesByProduct($from, $to, null),
-                'totals' => null,
+                'rows' => $rows,
+                'totals' => [
+                    'products' => count($rows),
+                    'units_sold' => array_sum(array_column($rows, 'units_sold')),
+                    'returned_qty' => array_sum(array_column($rows, 'returned_qty')),
+                    'net_units' => array_sum(array_column($rows, 'net_units')),
+                    'gross' => round((float) array_sum(array_column($rows, 'gross')), 2),
+                    'refunds' => round((float) array_sum(array_column($rows, 'refunds')), 2),
+                    'net' => round((float) array_sum(array_column($rows, 'net')), 2),
+                    'cost' => round((float) array_sum(array_column($rows, 'cost')), 2),
+                    'margin' => round((float) array_sum(array_column($rows, 'margin')), 2),
+                ],
             ];
         }
 
         if ($type === 'cashiers') {
+            $rows = $this->queries->salesByCashier($from, $to);
+
             return [
                 'report' => $type,
                 'columns' => [
@@ -130,12 +250,20 @@ class ReportController extends Controller
                     ['key' => 'transactions', 'label' => 'Transactions'],
                     ['key' => 'gross', 'label' => 'Gross'],
                 ],
-                'rows' => $this->queries->salesByCashier($from, $to),
-                'totals' => null,
+                'rows' => $rows,
+                'totals' => [
+                    'cashiers' => count($rows),
+                    'transactions' => array_sum(array_column($rows, 'transactions')),
+                    'gross' => round((float) array_sum(array_column($rows, 'gross')), 2),
+                ],
             ];
         }
 
         if ($type === 'returns') {
+            $rows = $this->queries->returns($from, $to, null);
+            $refunds = round((float) array_sum(array_column($rows, 'refunds')), 2);
+            $returnsCount = array_sum(array_column($rows, 'returns_count'));
+
             return [
                 'report' => $type,
                 'columns' => [
@@ -143,12 +271,21 @@ class ReportController extends Controller
                     ['key' => 'returns_count', 'label' => 'Returns'],
                     ['key' => 'refunds', 'label' => 'Refunds'],
                 ],
-                'rows' => $this->queries->returns($from, $to, null),
-                'totals' => null,
+                'rows' => $rows,
+                'totals' => [
+                    'days' => count($rows),
+                    'returns_count' => $returnsCount,
+                    'refunds' => $refunds,
+                    'average_refund' => $returnsCount > 0
+                        ? round($refunds / $returnsCount, 2)
+                        : 0.0,
+                ],
             ];
         }
 
         if ($type === 'low_stock') {
+            $rows = $this->queries->lowStock();
+
             return [
                 'report' => $type,
                 'columns' => [
@@ -157,10 +294,15 @@ class ReportController extends Controller
                     ['key' => 'on_hand', 'label' => 'On Hand'],
                     ['key' => 'reorder_level', 'label' => 'Reorder Level'],
                 ],
-                'rows' => $this->queries->lowStock(),
-                'totals' => null,
+                'rows' => $rows,
+                'totals' => [
+                    'items' => count($rows),
+                    'units' => array_sum(array_column($rows, 'on_hand')),
+                ],
             ];
         }
+
+        $rows = $this->queries->stockMovements($from, $to, $productId, $movementType);
 
         return [
             'report' => $type,
@@ -176,8 +318,33 @@ class ReportController extends Controller
                 ['key' => 'user', 'label' => 'User'],
                 ['key' => 'notes', 'label' => 'Notes'],
             ],
-            'rows' => $this->queries->stockMovements($from, $to, $productId, $movementType),
-            'totals' => null,
+            'rows' => $rows,
+            'totals' => [
+                'count' => count($rows),
+                'in' => array_sum(array_filter(array_column($rows, 'quantity'), fn ($quantity) => $quantity > 0)),
+                'out' => abs(array_sum(array_filter(array_column($rows, 'quantity'), fn ($quantity) => $quantity < 0))),
+                'net' => array_sum(array_column($rows, 'quantity')),
+            ],
         ];
+    }
+
+    private function store(): ?StoreSetting
+    {
+        return StoreSetting::query()->first([
+            'store_name',
+            'address_line1',
+            'address_line2',
+            'city',
+            'province',
+            'postal_code',
+            'country',
+            'phone',
+            'email',
+            'tin',
+            'currency',
+            'tax_rate',
+            'prices_include_tax',
+            'receipt_footer',
+        ]);
     }
 }

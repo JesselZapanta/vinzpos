@@ -347,17 +347,28 @@ class ReportQueries
     /**
      * @param  array<int, array{key: string, label: string}>  $columns
      * @param  array<int, array<string, mixed>>  $rows
+     * @param  list<string>  $meta
      */
-    public function csv(array $columns, array $rows, string $filename): StreamedResponse
+    public function csv(array $columns, array $rows, string $filename, array $meta = [], string $footer = ''): StreamedResponse
     {
         $keys = array_column($columns, 'key');
         $labels = array_column($columns, 'label');
 
-        return response()->streamDownload(function () use ($keys, $labels, $rows) {
+        return response()->streamDownload(function () use ($keys, $labels, $rows, $meta, $footer) {
             $handle = fopen('php://output', 'w');
 
             if ($handle === false) {
                 return;
+            }
+
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            foreach ($meta as $line) {
+                fputcsv($handle, [$line]);
+            }
+
+            if ($meta !== []) {
+                fputcsv($handle, []);
             }
 
             fputcsv($handle, $labels);
@@ -367,6 +378,11 @@ class ReportQueries
                     fn (string $key) => (string) ($row[$key] ?? ''),
                     $keys,
                 ));
+            }
+
+            if ($footer !== '') {
+                fputcsv($handle, []);
+                fputcsv($handle, [$footer]);
             }
 
             fclose($handle);

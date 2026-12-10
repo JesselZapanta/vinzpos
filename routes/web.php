@@ -92,7 +92,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::get('/reports', [AdminReportController::class, 'index'])->name('reports');
     Route::get('/reports/data', [AdminReportController::class, 'data'])->name('reports.data');
-    Route::get('/reports/export', [AdminReportController::class, 'export'])->name('reports.export');
+    Route::get('/reports/pdf', [AdminReportController::class, 'pdf'])->name('reports.pdf');
+    Route::get('/reports/excel', [AdminReportController::class, 'excel'])->name('reports.excel');
 });
 
 Route::middleware(['auth', 'role:cashier'])->prefix('cashier')->name('cashier.')->group(function () {

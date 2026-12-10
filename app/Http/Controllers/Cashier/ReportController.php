@@ -62,6 +62,9 @@ class ReportController extends Controller
 
         if ($type === 'summary') {
             $totals = $this->queries->summary($from, $to, $cashierId);
+            $totals['average'] = $totals['transactions'] > 0
+                ? round($totals['gross'] / $totals['transactions'], 2)
+                : 0.0;
 
             return [
                 'report' => $type,
@@ -76,12 +79,15 @@ class ReportController extends Controller
                     ['label' => 'Refunds', 'value' => $totals['refunds']],
                     ['label' => 'Net sales', 'value' => $totals['net']],
                     ['label' => 'Transactions', 'value' => $totals['transactions']],
+                    ['label' => 'Average sale', 'value' => $totals['average']],
                 ],
                 'totals' => $totals,
             ];
         }
 
         if ($type === 'products') {
+            $rows = $this->queries->salesByProduct($from, $to, $cashierId);
+
             return [
                 'report' => $type,
                 'columns' => [
@@ -96,10 +102,24 @@ class ReportController extends Controller
                     ['key' => 'cost', 'label' => 'Cost'],
                     ['key' => 'margin', 'label' => 'Margin'],
                 ],
-                'rows' => $this->queries->salesByProduct($from, $to, $cashierId),
-                'totals' => null,
+                'rows' => $rows,
+                'totals' => [
+                    'products' => count($rows),
+                    'units_sold' => array_sum(array_column($rows, 'units_sold')),
+                    'returned_qty' => array_sum(array_column($rows, 'returned_qty')),
+                    'net_units' => array_sum(array_column($rows, 'net_units')),
+                    'gross' => round((float) array_sum(array_column($rows, 'gross')), 2),
+                    'refunds' => round((float) array_sum(array_column($rows, 'refunds')), 2),
+                    'net' => round((float) array_sum(array_column($rows, 'net')), 2),
+                    'cost' => round((float) array_sum(array_column($rows, 'cost')), 2),
+                    'margin' => round((float) array_sum(array_column($rows, 'margin')), 2),
+                ],
             ];
         }
+
+        $rows = $this->queries->returns($from, $to, $cashierId);
+        $refunds = round((float) array_sum(array_column($rows, 'refunds')), 2);
+        $returnsCount = array_sum(array_column($rows, 'returns_count'));
 
         return [
             'report' => $type,
@@ -108,8 +128,15 @@ class ReportController extends Controller
                 ['key' => 'returns_count', 'label' => 'Returns'],
                 ['key' => 'refunds', 'label' => 'Refunds'],
             ],
-            'rows' => $this->queries->returns($from, $to, $cashierId),
-            'totals' => null,
+            'rows' => $rows,
+            'totals' => [
+                'days' => count($rows),
+                'returns_count' => $returnsCount,
+                'refunds' => $refunds,
+                'average_refund' => $returnsCount > 0
+                    ? round($refunds / $returnsCount, 2)
+                    : 0.0,
+            ],
         ];
     }
 }

@@ -10,8 +10,10 @@ use App\Models\SaleItem;
 use App\Models\SaleReturn;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 uses(RefreshDatabase::class);
 
@@ -180,7 +182,8 @@ test('sales summary excludes voided sales and subtracts refunds', function () {
         ->assertJsonPath('totals.gross', 1500)
         ->assertJsonPath('totals.refunds', 500)
         ->assertJsonPath('totals.net', 1000)
-        ->assertJsonPath('totals.transactions', 2);
+        ->assertJsonPath('totals.transactions', 2)
+        ->assertJsonPath('totals.average', 750);
 
     $this->actingAs($cashier)
         ->getJson(route('cashier.reports.data', [
@@ -211,7 +214,14 @@ test('sales by product aggregates units refunds and net for the cashier', functi
         ->assertJsonPath('rows.0.net_units', 1)
         ->assertJsonPath('rows.0.gross', 1000)
         ->assertJsonPath('rows.0.refunds', 500)
-        ->assertJsonPath('rows.0.net', 500);
+        ->assertJsonPath('rows.0.net', 500)
+        ->assertJsonPath('totals.products', 1)
+        ->assertJsonPath('totals.units_sold', 2)
+        ->assertJsonPath('totals.returned_qty', 1)
+        ->assertJsonPath('totals.net_units', 1)
+        ->assertJsonPath('totals.gross', 1000)
+        ->assertJsonPath('totals.refunds', 500)
+        ->assertJsonPath('totals.net', 500);
 });
 
 test('admin reports provide cashiers inventory low stock movements and returns', function () {
@@ -224,7 +234,10 @@ test('admin reports provide cashiers inventory low stock movements and returns',
     $this->getJson(route('admin.reports.data', ['type' => 'cashiers']))
         ->assertOk()
         ->assertJsonCount(1, 'rows')
-        ->assertJsonPath('rows.0.transactions', 1);
+        ->assertJsonPath('rows.0.transactions', 1)
+        ->assertJsonPath('totals.cashiers', 1)
+        ->assertJsonPath('totals.transactions', 1)
+        ->assertJsonPath('totals.gross', 1000);
 
     $this->getJson(route('admin.reports.data', ['type' => 'inventory']))
         ->assertOk()
@@ -236,20 +249,60 @@ test('admin reports provide cashiers inventory low stock movements and returns',
     $this->getJson(route('admin.reports.data', ['type' => 'low_stock']))
         ->assertOk()
         ->assertJsonCount(1, 'rows')
-        ->assertJsonPath('rows.0.on_hand', 1);
+        ->assertJsonPath('rows.0.on_hand', 1)
+        ->assertJsonPath('totals.items', 1)
+        ->assertJsonPath('totals.units', 1);
 
     $this->getJson(route('admin.reports.data', ['type' => 'movements']))
         ->assertOk()
-        ->assertJsonPath('rows.0.type', 'return');
+        ->assertJsonPath('rows.0.type', 'return')
+        ->assertJsonPath('totals.count', 3)
+        ->assertJsonPath('totals.in', 3)
+        ->assertJsonPath('totals.out', 2)
+        ->assertJsonPath('totals.net', 1);
 
     $this->getJson(route('admin.reports.data', ['type' => 'returns']))
         ->assertOk()
         ->assertJsonCount(1, 'rows')
         ->assertJsonPath('rows.0.returns_count', 1)
-        ->assertJsonPath('rows.0.refunds', 500);
+        ->assertJsonPath('rows.0.refunds', 500)
+        ->assertJsonPath('totals.days', 1)
+        ->assertJsonPath('totals.returns_count', 1)
+        ->assertJsonPath('totals.refunds', 500)
+        ->assertJsonPath('totals.average_refund', 500);
 });
 
-test('reports export csv and reject invalid report types', function () {
+test('reports excel export is themed with totals', function () {
+    $cashier = reportsUser('cashier-excel@example.com', 2);
+    reportsSale($cashier, 'INV-RPT-0040', 2);
+
+    $this->actingAs(reportsUser('admin-excel@example.com', 1));
+
+    $response = $this->get(route('admin.reports.excel', ['type' => 'products']))
+        ->assertOk();
+
+    expect($response->headers->get('content-type'))
+        ->toContain('spreadsheetml.sheet');
+
+    $path = $response->baseResponse->getFile()->getPathname();
+
+    expect(file_get_contents($path))->toStartWith('PK');
+
+    $spreadsheet = IOFactory::load($path);
+    $sheet = $spreadsheet->getActiveSheet();
+
+    expect($sheet->getCell('A1')->getValue())->toBe(config('app.name'))
+        ->and($sheet->getStyle('A1')->getFill()->getStartColor()->getARGB())->toBe('FF0B1220')
+        ->and($sheet->getCell('A8')->getValue())->toBe('Product')
+        ->and($sheet->getStyle('A8')->getFill()->getStartColor()->getARGB())->toBe('FF0B4EA2')
+        ->and($sheet->getCell('A10')->getValue())->toBe('TOTAL')
+        ->and($sheet->getStyle('A10')->getFill()->getStartColor()->getARGB())->toBe('FFFFF4C2');
+
+    $spreadsheet->disconnectWorksheets();
+    File::delete($path);
+});
+
+test('reports export pdf with a designed layout and reject invalid report types', function () {
     $cashier = reportsUser('cashier-export@example.com', 2);
     $sale = reportsSale($cashier, 'INV-RPT-0030', 1);
     reportsReturn($sale, $cashier);
@@ -257,12 +310,20 @@ test('reports export csv and reject invalid report types', function () {
     $admin = reportsUser('admin-export@example.com', 1);
     $this->actingAs($admin);
 
-    $response = $this->get(route('admin.reports.export', ['type' => 'summary']))
+    $pdf = $this->get(route('admin.reports.pdf', ['type' => 'summary']))
         ->assertOk();
 
-    expect($response->streamedContent())->toContain('Gross sales', 'Net sales');
+    $pdfContent = $pdf->getContent();
+
+    expect($pdf->headers->get('content-type'))->toContain('application/pdf')
+        ->and($pdf->headers->get('content-disposition'))->toContain('.pdf')
+        ->and($pdfContent)->toStartWith('%PDF')
+        ->and(strlen((string) $pdfContent))->toBeGreaterThan(1000);
 
     $this->getJson(route('admin.reports.data', ['type' => 'unknown']))
         ->assertUnprocessable()
         ->assertJsonValidationErrors('type');
+
+    $this->getJson(route('admin.reports.pdf', ['type' => 'unknown']))
+        ->assertUnprocessable();
 });
