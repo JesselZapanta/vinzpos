@@ -1,13 +1,22 @@
 import { Head, router } from '@inertiajs/react';
 import { store as storeSale } from '@/actions/App/Http/Controllers/Cashier/PosController';
 import axios from 'axios';
-import { ChevronLeft, ChevronRight, Search, ShoppingCart } from 'lucide-react';
+import {
+    ChevronLeft,
+    ChevronRight,
+    Package,
+    PackageSearch,
+    Search,
+    ShoppingCart,
+    Wallet,
+    X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { formatMoney } from '@/lib/format-money';
 import { pos } from '@/routes/cashier';
 import type { Product } from '@/types/types';
 
@@ -411,44 +420,114 @@ export default function Pos({
         <>
             <Head title="Point of Sale" />
 
-            <div className="flex flex-col [@media(min-width:1024px)_and_(min-height:700px)_and_(pointer:fine)]:h-[calc(100svh-5rem)] [@media(min-width:1024px)_and_(min-height:700px)_and_(pointer:fine)]:flex-none [@media(min-width:1024px)_and_(min-height:700px)_and_(pointer:fine)]:overflow-hidden [@media(min-width:1024px)_and_(min-height:700px)_and_(pointer:fine)]:group-has-data-[collapsible=icon]/sidebar-wrapper:h-[calc(100svh-4rem)]">
-                <div className="grid min-h-0 flex-1 grid-cols-1 items-start lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px] [@media(min-width:1024px)_and_(min-height:700px)_and_(pointer:fine)]:items-stretch">
+            <div className="flex flex-col p-3 sm:p-4 [@media(min-width:1024px)_and_(min-height:700px)_and_(pointer:fine)]:h-[calc(100svh-5rem)] [@media(min-width:1024px)_and_(min-height:700px)_and_(pointer:fine)]:flex-none [@media(min-width:1024px)_and_(min-height:700px)_and_(pointer:fine)]:overflow-hidden [@media(min-width:1024px)_and_(min-height:700px)_and_(pointer:fine)]:group-has-data-[collapsible=icon]/sidebar-wrapper:h-[calc(100svh-4rem)]">
+                <div className="grid min-h-0 flex-1 grid-cols-1 items-start overflow-hidden rounded-2xl border border-black/5 bg-card shadow-sm lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px] dark:border-white/5 [@media(min-width:1024px)_and_(min-height:700px)_and_(pointer:fine)]:items-stretch">
                     <section className="flex min-h-0 min-w-0 flex-col">
-                        <div className="flex shrink-0 flex-col gap-2 border-b bg-background px-4 py-3 sm:flex-row sm:items-center sm:px-6">
-                            <div className="relative min-w-0 flex-1">
-                                <Search
-                                    className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                                    aria-hidden="true"
-                                />
-                                <Input
-                                    type="search"
-                                    value={search}
-                                    onChange={(event) =>
-                                        setSearch(event.target.value)
-                                    }
-                                    placeholder="Search name, SKU or barcode"
-                                    aria-label="Search products"
-                                    className="h-11 rounded-lg pl-9 lg:h-10"
-                                />
-                            </div>
-                            <p className="hidden shrink-0 text-xs text-muted-foreground tabular-nums xl:block">
-                                {products.total} products
-                            </p>
-                        </div>
+                        <header className="relative shrink-0 overflow-hidden border-b border-black/5 bg-linear-to-br from-[#F7FAFF] via-white to-[#FFFDF5] dark:border-white/5 dark:bg-card dark:bg-none">
+                            <div
+                                className="pointer-events-none absolute -top-16 -right-12 h-44 w-44 rounded-full bg-[#0B4EA2]/10 dark:bg-[#93C5FD]/10"
+                                aria-hidden="true"
+                            />
+                            <div
+                                className="pointer-events-none absolute -right-20 -bottom-24 h-36 w-36 rounded-full bg-[#FFD400]/20"
+                                aria-hidden="true"
+                            />
 
-                        <div className="min-h-0 flex-1 overflow-visible bg-muted/20 px-4 py-4 sm:px-6 [@media(min-width:1024px)_and_(min-height:700px)_and_(pointer:fine)]:overflow-y-auto [@media(min-width:1024px)_and_(min-height:700px)_and_(pointer:fine)]:overscroll-contain">
+                            <div className="relative p-4 sm:p-5">
+                                <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
+                                    <div className="min-w-0">
+                                        <p className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.18em] text-[#0B4EA2] uppercase dark:text-[#93C5FD]">
+                                            <span
+                                                className="h-1.5 w-1.5 rounded-full bg-[#FFD400]"
+                                                aria-hidden="true"
+                                            />
+                                            Checkout
+                                        </p>
+                                        <h1 className="mt-2 text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">
+                                            Point of Sale
+                                        </h1>
+                                        <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm dark:text-slate-400">
+                                            Search products and tap a tile to
+                                            add it to the current sale.
+                                        </p>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-2 text-[11px] xl:justify-end">
+                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-black/5 bg-white/80 px-2.5 py-1 font-medium text-slate-600 shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+                                            <Package
+                                                className="h-3.5 w-3.5 text-[#0B4EA2] dark:text-[#93C5FD]"
+                                                aria-hidden="true"
+                                            />
+                                            {products.total} products
+                                        </span>
+                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-black/5 bg-white/80 px-2.5 py-1 font-medium text-slate-600 shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+                                            <ShoppingCart
+                                                className="h-3.5 w-3.5 text-[#0B4EA2] dark:text-[#93C5FD]"
+                                                aria-hidden="true"
+                                            />
+                                            {cartLabel}
+                                        </span>
+                                        {cart.length > 0 && (
+                                            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/60 bg-[#FFF4C2] px-2.5 py-1 font-semibold text-[#0B1220] tabular-nums shadow-sm dark:border-[#FFD400]/20 dark:bg-[#FFD400]/15 dark:text-[#FFD400]">
+                                                <Wallet
+                                                    className="h-3.5 w-3.5"
+                                                    aria-hidden="true"
+                                                />
+                                                ₱{formatMoney(total)}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="relative mt-3">
+                                    <Search
+                                        className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+                                        aria-hidden="true"
+                                    />
+                                    <Input
+                                        type="search"
+                                        value={search}
+                                        onChange={(event) =>
+                                            setSearch(event.target.value)
+                                        }
+                                        placeholder="Search name, SKU or barcode"
+                                        aria-label="Search products"
+                                        className="h-11 rounded-lg border-black/10 bg-white/80 pr-10 pl-9 text-sm shadow-sm dark:border-white/10 dark:bg-white/5"
+                                    />
+                                    {search !== '' && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setSearch('')}
+                                            aria-label="Clear search"
+                                            className="absolute top-1/2 right-0 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-r-lg text-slate-400 transition-colors hover:bg-black/5 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
+                                        >
+                                            <X
+                                                className="h-4 w-4"
+                                                aria-hidden="true"
+                                            />
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        </header>
+
+                        <div className="min-h-0 flex-1 overflow-visible bg-[#F7F8F4]/70 px-4 py-4 sm:px-5 dark:bg-transparent [@media(min-width:1024px)_and_(min-height:700px)_and_(pointer:fine)]:overflow-y-auto [@media(min-width:1024px)_and_(min-height:700px)_and_(pointer:fine)]:overscroll-contain">
                             {products.data.length === 0 ? (
-                                <Card className="hidden md:block">
-                                    <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
-                                        <ShoppingCart
-                                            className="h-8 w-8 text-muted-foreground"
+                                <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-black/10 bg-white/60 px-4 py-12 text-center dark:border-white/10 dark:bg-white/5">
+                                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#EDF3FF] text-[#0B4EA2] dark:bg-[#93C5FD]/10 dark:text-[#93C5FD]">
+                                        <PackageSearch
+                                            className="h-5 w-5"
                                             aria-hidden="true"
                                         />
-                                        <p className="text-sm text-muted-foreground">
-                                            No products match your search.
-                                        </p>
-                                    </CardContent>
-                                </Card>
+                                    </span>
+                                    <p className="text-sm font-medium">
+                                        No products found
+                                    </p>
+                                    <p className="max-w-xs text-xs text-slate-500 dark:text-slate-400">
+                                        Try a different product name, SKU, or
+                                        barcode.
+                                    </p>
+                                </div>
                             ) : (
                                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3">
                                     {products.data.map((product, index) => (
@@ -478,7 +557,7 @@ export default function Pos({
                                     onClick={() =>
                                         setShowAllProducts(!showAllProducts)
                                     }
-                                    className="mt-3 min-h-11 w-full md:hidden"
+                                    className="mt-3 h-11 w-full rounded-lg border-black/10 bg-white/80 text-xs font-medium shadow-sm hover:bg-white md:hidden dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
                                 >
                                     {viewMoreLabel}
                                 </Button>
@@ -486,7 +565,7 @@ export default function Pos({
                         </div>
 
                         {products.last_page > 1 && (
-                            <div className="flex shrink-0 items-center justify-between gap-2 border-t bg-background px-4 py-2 sm:px-6">
+                            <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-black/5 bg-white px-4 py-2.5 sm:px-5 dark:border-white/5 dark:bg-card">
                                 <Button
                                     type="button"
                                     variant="outline"
@@ -496,16 +575,19 @@ export default function Pos({
                                         goToPage(products.current_page - 1)
                                     }
                                     aria-label="Previous page"
-                                    className="min-h-11 sm:min-h-8"
+                                    className="h-11 rounded-lg border-black/10 bg-white text-xs shadow-sm hover:bg-[#F7F8F4] sm:h-9 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
                                 >
                                     <ChevronLeft className="h-4 w-4" />
                                     <span className="hidden sm:inline">
                                         Previous
                                     </span>
                                 </Button>
-                                <span className="text-xs text-muted-foreground tabular-nums">
-                                    Page {products.current_page} of{' '}
-                                    {products.last_page} · {products.total}{' '}
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#F7F8F4] px-3 py-1 text-[11px] font-medium text-slate-500 tabular-nums dark:bg-white/5 dark:text-slate-400">
+                                    Page{' '}
+                                    <span className="font-semibold text-slate-700 dark:text-slate-200">
+                                        {products.current_page}
+                                    </span>{' '}
+                                    of {products.last_page} · {products.total}{' '}
                                     products
                                 </span>
                                 <Button
@@ -520,14 +602,14 @@ export default function Pos({
                                         goToPage(products.current_page + 1)
                                     }
                                     aria-label="Next page"
-                                    className="min-h-11 sm:min-h-8"
+                                    className="h-11 rounded-lg border-black/10 bg-white text-xs shadow-sm hover:bg-[#F7F8F4] sm:h-9 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
                                 >
                                     <span className="hidden sm:inline">
                                         Next
                                     </span>
                                     <ChevronRight className="h-4 w-4" />
                                 </Button>
-                            </div>
+                            </footer>
                         )}
                     </section>
 
