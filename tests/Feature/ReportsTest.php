@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\StockLedger;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Payment;
@@ -7,10 +8,10 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SaleReturn;
-use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
@@ -51,16 +52,8 @@ function reportsSale(User $cashier, string $invoice, int $quantity = 2, string $
         'tin' => '444-555-666',
     ]);
 
-    StockMovement::create([
-        'product_id' => $product->id,
-        'user_id' => $cashier->id,
-        'type' => 'opening',
-        'quantity' => 2,
-        'unit_cost' => 100,
-        'reference_type' => 'opening',
-        'notes' => 'Opening stock',
-        'occurred_at' => now(),
-    ]);
+    $ledger = app(StockLedger::class);
+    $ledger->receive($product, 2, 100, 500, 'purchase_order', $product->id, $cashier, 'Opening stock');
 
     $sale = Sale::create([
         'invoice_number' => $invoice,
@@ -74,7 +67,7 @@ function reportsSale(User $cashier, string $invoice, int $quantity = 2, string $
         'sold_at' => now(),
     ]);
 
-    SaleItem::create([
+    $saleItem = SaleItem::create([
         'sale_id' => $sale->id,
         'product_id' => $product->id,
         'product_name' => $product->name,
@@ -85,17 +78,7 @@ function reportsSale(User $cashier, string $invoice, int $quantity = 2, string $
         'line_total' => 500 * $quantity,
     ]);
 
-    StockMovement::create([
-        'product_id' => $product->id,
-        'user_id' => $cashier->id,
-        'type' => 'sale',
-        'quantity' => -$quantity,
-        'unit_cost' => 100,
-        'reference_type' => 'sale',
-        'reference_id' => $sale->id,
-        'notes' => "Sold via {$invoice}",
-        'occurred_at' => now(),
-    ]);
+    $ledger->consume($product, $quantity, $saleItem, $cashier, "Sold via {$invoice}");
 
     Payment::create([
         'sale_id' => $sale->id,
@@ -123,17 +106,14 @@ function reportsReturn(Sale $sale, User $user, int $quantity = 1): void
         'line_refund' => 500 * $quantity,
     ]);
 
-    StockMovement::create([
-        'product_id' => $sale->items()->first()->product_id,
-        'user_id' => $user->id,
-        'type' => 'return',
-        'quantity' => $quantity,
-        'unit_cost' => 100,
-        'reference_type' => 'return',
-        'reference_id' => $return->id,
-        'notes' => "Returned via {$return->return_number}",
-        'occurred_at' => now(),
-    ]);
+    app(StockLedger::class)->restore(
+        $sale->items()->first(),
+        $quantity,
+        $user,
+        'return',
+        $return->id,
+        "Returned via {$return->return_number}",
+    );
 }
 
 test('admin and cashier can open reports and dashboards', function () {
@@ -148,6 +128,23 @@ test('admin and cashier can open reports and dashboards', function () {
         ->assertOk();
 
     $this->get(route('cashier.dashboard'))->assertOk();
+});
+
+test('admin dashboard includes a daily sales trend', function () {
+    $admin = reportsUser('admin-trend@example.com', 1);
+    $cashier = reportsUser('cashier-trend@example.com', 2);
+    reportsSale($cashier, 'INV-TREND-0001', 2);
+
+    $this->actingAs($admin)
+        ->get(route('admin.dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/dashboard')
+            ->has('trend', 180)
+            ->where('trend.179.date', now()->toDateString())
+            ->where('trend.179.transactions', 1)
+            ->where('trend.179.gross', 1000),
+        );
 });
 
 test('roles cannot access each others reports', function () {

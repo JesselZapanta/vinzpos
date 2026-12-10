@@ -28,11 +28,17 @@ class UpdateProductRequest extends FormRequest
             'category_id' => ['required', 'exists:categories,id'],
             'brand_id' => ['nullable', 'exists:brands,id'],
             'description' => ['nullable', 'string'],
+            'photo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'remove_photo' => ['sometimes', 'boolean'],
             'unit' => ['required', 'string', 'max:20'],
             'cost_price' => ['required', 'numeric', 'min:0'],
             'selling_price' => ['required', 'numeric', 'min:0'],
             'reorder_level' => ['required', 'integer', 'min:0'],
             'status' => ['required', 'boolean'],
+            'reprice_batches' => ['sometimes', 'boolean'],
+            'batch_prices' => ['sometimes', 'array'],
+            'batch_prices.*.batch_id' => ['required', 'integer'],
+            'batch_prices.*.unit_price' => ['required', 'numeric', 'min:0'],
         ];
     }
 }

@@ -6,7 +6,6 @@ use App\Models\ReturnItem;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SaleReturn;
-use App\Models\StockMovement;
 use App\Models\StoreSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class CreateReturn
 {
-    public function __construct(public GenerateDocumentNumber $sequences) {}
+    public function __construct(
+        public GenerateDocumentNumber $sequences,
+        public StockLedger $stockLedger,
+    ) {}
 
     /**
      * Create a return document from a completed sale and restore its stock.
@@ -124,17 +126,14 @@ class CreateReturn
                     'line_refund' => $line['line_refund'],
                 ]);
 
-                StockMovement::create([
-                    'product_id' => $saleItem->product_id,
-                    'user_id' => $user->id,
-                    'type' => 'return',
-                    'quantity' => $line['quantity'],
-                    'unit_cost' => $saleItem->product->cost_price,
-                    'reference_type' => 'return',
-                    'reference_id' => $return->id,
-                    'notes' => "Returned via {$returnNumber}",
-                    'occurred_at' => now(),
-                ]);
+                $this->stockLedger->restore(
+                    $saleItem,
+                    $line['quantity'],
+                    $user,
+                    'return',
+                    $return->id,
+                    "Returned via {$returnNumber}",
+                );
             }
 
             return $return->load([

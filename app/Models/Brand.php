@@ -3,12 +3,16 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class Brand extends Model
 {
+    protected $appends = ['photo_url'];
+
     protected $fillable = [
         'name',
         'description',
+        'photo',
         'status',
     ];
 
@@ -22,5 +26,16 @@ class Brand extends Model
         return [
             'status' => 'boolean',
         ];
+    }
+
+    public function getPhotoUrlAttribute(): ?string
+    {
+        $photo = $this->getAttribute('photo');
+
+        if (! is_string($photo) || $photo === '') {
+            return null;
+        }
+
+        return Storage::disk('public')->url($photo);
     }
 }

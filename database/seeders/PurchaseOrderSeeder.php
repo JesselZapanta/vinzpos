@@ -125,6 +125,7 @@ class PurchaseOrderSeeder extends Seeder
                             'type' => 'purchase_receipt',
                             'quantity' => $item['quantity'],
                             'unit_cost' => $item['unit_cost'],
+                            'unit_price' => $product->selling_price,
                             'reference_type' => 'purchase_order',
                             'reference_id' => $order->id,
                             'notes' => 'Received via '.$order->po_number,
@@ -151,9 +152,9 @@ class PurchaseOrderSeeder extends Seeder
 
         $productsWithoutStock = DB::table('products')
             ->leftJoin('stock_movements', 'stock_movements.product_id', '=', 'products.id')
-            ->select('products.id', 'products.reorder_level', 'products.cost_price')
+            ->select('products.id', 'products.reorder_level', 'products.cost_price', 'products.selling_price')
             ->selectRaw('COALESCE(SUM(stock_movements.quantity), 0) as on_hand')
-            ->groupBy('products.id', 'products.reorder_level', 'products.cost_price')
+            ->groupBy('products.id', 'products.reorder_level', 'products.cost_price', 'products.selling_price')
             ->having('on_hand', '<=', 0)
             ->orderBy('products.id')
             ->get();
@@ -216,6 +217,7 @@ class PurchaseOrderSeeder extends Seeder
                             'type' => 'purchase_receipt',
                             'quantity' => $quantity,
                             'unit_cost' => $product->cost_price,
+                            'unit_price' => $product->selling_price,
                             'reference_type' => 'purchase_order',
                             'reference_id' => $orderId,
                             'notes' => 'Received via '.$poNumber,
@@ -232,5 +234,10 @@ class PurchaseOrderSeeder extends Seeder
             ['document_type' => 'PO', 'period' => $period],
             ['last_number' => $lastNumber, 'updated_at' => now(), 'created_at' => now()],
         );
+
+        DB::table('stock_movements')
+            ->whereNull('batch_id')
+            ->whereIn('type', ['opening', 'purchase_receipt', 'adjustment_in'])
+            ->update(['batch_id' => DB::raw('id')]);
     }
 }

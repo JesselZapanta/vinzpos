@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\StockLedger;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Payment;
@@ -51,16 +52,8 @@ function voidSaleSetup(User $cashier, string $invoice, string $status = 'complet
         'tin' => '555-666-777',
     ]);
 
-    StockMovement::create([
-        'product_id' => $product->id,
-        'user_id' => $cashier->id,
-        'type' => 'opening',
-        'quantity' => 10,
-        'unit_cost' => 100,
-        'reference_type' => 'opening',
-        'notes' => 'Opening stock',
-        'occurred_at' => now(),
-    ]);
+    $ledger = app(StockLedger::class);
+    $ledger->receive($product, 10, 100, 500, 'purchase_order', $product->id, $cashier, 'Opening stock');
 
     $sale = Sale::create([
         'invoice_number' => $invoice,
@@ -74,7 +67,7 @@ function voidSaleSetup(User $cashier, string $invoice, string $status = 'complet
         'sold_at' => now(),
     ]);
 
-    SaleItem::create([
+    $saleItem = SaleItem::create([
         'sale_id' => $sale->id,
         'product_id' => $product->id,
         'product_name' => $product->name,
@@ -85,17 +78,7 @@ function voidSaleSetup(User $cashier, string $invoice, string $status = 'complet
         'line_total' => 1000,
     ]);
 
-    StockMovement::create([
-        'product_id' => $product->id,
-        'user_id' => $cashier->id,
-        'type' => 'sale',
-        'quantity' => -2,
-        'unit_cost' => 100,
-        'reference_type' => 'sale',
-        'reference_id' => $sale->id,
-        'notes' => "Sold via {$invoice}",
-        'occurred_at' => now(),
-    ]);
+    $ledger->consume($product, 2, $saleItem, $cashier, "Sold via {$invoice}");
 
     Payment::create([
         'sale_id' => $sale->id,
@@ -213,7 +196,7 @@ test('admin can void a sale and reverse its stock without deleting records', fun
         'user_id' => $admin->id,
         'type' => 'void_reversal',
         'quantity' => 2,
-        'reference_type' => 'sale',
+        'reference_type' => 'void_reversal',
         'reference_id' => $sale->id,
     ]);
 

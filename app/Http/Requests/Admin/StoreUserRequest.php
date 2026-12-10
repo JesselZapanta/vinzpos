@@ -33,6 +33,7 @@ class StoreUserRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => $this->passwordRules(),
             'role_id' => ['required', 'exists:roles,id'],
+            'status' => ['sometimes', 'boolean'],
         ];
     }
 }

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\GenerateProductCodes;
+use App\Actions\StockLedger;
+use App\Actions\StoreWebpImage;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreProductRequest;
 use App\Http\Requests\Admin\UpdateProductRequest;
@@ -10,19 +12,35 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StockMovement;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Inertia\Response;
 
 class ProductController extends Controller
 {
-    public function __construct(public GenerateProductCodes $codes) {}
+    public function __construct(
+        public GenerateProductCodes $codes,
+        public StockLedger $stockLedger,
+        public StoreWebpImage $images,
+    ) {}
 
-    public function index()
+    public function index(): Response
     {
         return inertia('Admin/Product/Index');
     }
 
-    public function getdata(Request $request)
+    public function batches(string $id): JsonResponse
+    {
+        $product = Product::query()->findOrFail($id);
+
+        return response()->json([
+            'batches' => $this->stockLedger->openBatchesForProduct((int) $product->id),
+        ]);
+    }
+
+    public function getdata(Request $request): JsonResponse
     {
         $search = trim($request->input('search'));
 
@@ -51,12 +69,21 @@ class ProductController extends Controller
         ]);
     }
 
-    public function store(StoreProductRequest $request)
+    public function store(StoreProductRequest $request): JsonResponse
     {
+        $data = $request->validated();
+        $photo = $request->file('photo');
+
+        if ($photo instanceof UploadedFile) {
+            $data['photo'] = $this->images->handle($photo, 'products');
+        } else {
+            unset($data['photo']);
+        }
+
         $product = Product::create([
             'sku' => $this->codes->sku(),
             'barcode' => $this->codes->barcode(),
-            ...$request->validated(),
+            ...$data,
         ]);
 
         return response()->json([
@@ -65,11 +92,44 @@ class ProductController extends Controller
         ], 201);
     }
 
-    public function update(string $id, UpdateProductRequest $request)
+    public function update(string $id, UpdateProductRequest $request): JsonResponse
     {
         $product = Product::findOrFail($id);
+        $data = $request->validated();
+        $repriceBatches = (bool) ($data['reprice_batches'] ?? false);
+        $batchPrices = $data['batch_prices'] ?? [];
+        $removePhoto = (bool) ($data['remove_photo'] ?? false);
+        unset($data['reprice_batches'], $data['batch_prices'], $data['remove_photo']);
 
-        $product->update($request->validated());
+        $photo = $request->file('photo');
+        $oldPhoto = $product->getAttribute('photo');
+
+        if ($photo instanceof UploadedFile) {
+            $this->images->delete(is_string($oldPhoto) ? $oldPhoto : null);
+            $data['photo'] = $this->images->handle($photo, 'products');
+        } elseif ($removePhoto) {
+            $this->images->delete(is_string($oldPhoto) ? $oldPhoto : null);
+            $data['photo'] = null;
+        } else {
+            unset($data['photo']);
+        }
+
+        $product->update($data);
+
+        if ($repriceBatches) {
+            $this->stockLedger->repriceOpenBatches(
+                (int) $product->id,
+                (float) $product->selling_price,
+            );
+        } else {
+            foreach ($batchPrices as $batchPrice) {
+                $this->stockLedger->repriceBatch(
+                    (int) $product->id,
+                    (int) $batchPrice['batch_id'],
+                    (float) $batchPrice['unit_price'],
+                );
+            }
+        }
 
         return response()->json([
             'message' => 'Product updated successfully',
@@ -77,7 +137,7 @@ class ProductController extends Controller
         ]);
     }
 
-    public function delete(string $id)
+    public function delete(string $id): JsonResponse
     {
         $product = Product::findOrFail($id);
 
@@ -92,7 +152,10 @@ class ProductController extends Controller
             }
         }
 
+        $photo = $product->getAttribute('photo');
         $product->delete();
+
+        $this->images->delete(is_string($photo) ? $photo : null);
 
         return response()->json([
             'message' => 'Product deleted successfully',

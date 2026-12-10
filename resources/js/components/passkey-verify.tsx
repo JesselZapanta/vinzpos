@@ -45,7 +45,7 @@ export default function PasskeyVerify({
                 <Button
                     type="button"
                     variant="outline"
-                    className="w-full"
+                    className="h-11 w-full rounded-lg border-black/10 bg-[#FAFAF8] text-sm shadow-none hover:bg-white"
                     onClick={verify}
                     disabled={isLoading}
                 >
@@ -59,12 +59,12 @@ export default function PasskeyVerify({
                 )}
             </div>
 
-            <div className="relative my-6">
+            <div className="relative my-5">
                 <div className="absolute inset-0 flex items-center">
                     <Separator className="w-full" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
+                    <span className="bg-white px-2 text-muted-foreground">
                         {separator ?? 'Or continue with email'}
                     </span>
                 </div>

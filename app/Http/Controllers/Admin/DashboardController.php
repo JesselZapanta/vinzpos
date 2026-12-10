@@ -16,6 +16,7 @@ class DashboardController extends Controller
 
         return inertia('Admin/dashboard', [
             'summary' => $this->queries->summary($today, $today, null),
+            'trend' => $this->queries->dailySalesTrend(180),
             'lowStock' => $this->queries->lowStock(),
             'recentSales' => $this->queries->recentSales(null),
             'recentMovements' => $this->queries->recentMovements(),

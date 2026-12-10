@@ -27,6 +27,8 @@ class UpdateBrandRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100', Rule::unique(Brand::class)->ignore($this->route('id'))],
             'description' => ['nullable', 'string', 'max:255'],
+            'photo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'remove_photo' => ['sometimes', 'boolean'],
             'status' => ['required', 'boolean'],
         ];
     }

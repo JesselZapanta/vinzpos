@@ -1,3 +1,4 @@
+import { formatMoney } from '@/lib/format-money';
 import type { Product } from '@/types/types';
 
 export type Paginated<T> = {
@@ -31,12 +32,49 @@ export type CartItem = {
     quantity: number;
 };
 
+export function cartLinePricing(product: Product, quantity: number) {
+    const tiers = product.price_tiers ?? [];
+    let remaining = quantity;
+    let total = 0;
+    const parts: string[] = [];
+
+    for (const tier of tiers) {
+        if (remaining <= 0) {
+            break;
+        }
+
+        const take = Math.min(remaining, tier.remaining);
+
+        if (take <= 0) {
+            continue;
+        }
+
+        const price = Number(tier.unit_price);
+        total += price * take;
+        parts.push(`${take} × ₱${formatMoney(price)}`);
+        remaining -= take;
+    }
+
+    if (remaining > 0) {
+        const price = Number(product.selling_price);
+        total += price * remaining;
+        parts.push(`${remaining} × ₱${formatMoney(price)}`);
+    }
+
+    return { total, breakdown: parts.join(' + ') };
+}
+
 export type ReceiptData = {
     number: string;
     date: string;
     customer: string;
     cashier: string;
-    items: Array<{ name: string; quantity: number; lineTotal: number }>;
+    items: Array<{
+        name: string;
+        quantity: number;
+        unitPrice: number;
+        lineTotal: number;
+    }>;
     subtotal: number;
     discount: number;
     tax: number;

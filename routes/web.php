@@ -17,9 +17,10 @@ use App\Http\Controllers\Cashier\ReportController as CashierReportController;
 use App\Http\Controllers\Cashier\ReturnController as CashierReturnController;
 use App\Http\Controllers\Cashier\SalesHistory as CashierSalesHistory;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LandingPageController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::get('/', [LandingPageController::class, 'index'])->name('home');
 
 Route::middleware(['auth'])->group(function () {
     // Route::inertia('dashboard', 'dashboard')->name('dashboard');
@@ -50,6 +51,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::get('/products', [ProductController::class, 'index'])->name('products');
     Route::get('/products/getdata', [ProductController::class, 'getdata'])->name('products.getdata');
+    Route::get('/products/{id}/batches', [ProductController::class, 'batches'])->name('products.batches');
     Route::post('/products', [ProductController::class, 'store'])->name('products.create');
     Route::put('/products/{id}', [ProductController::class, 'update'])->name('products.update');
     Route::delete('/products/{id}', [ProductController::class, 'delete'])->name('products.delete');

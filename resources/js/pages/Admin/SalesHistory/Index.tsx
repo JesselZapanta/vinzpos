@@ -365,7 +365,7 @@ export default function Index() {
                                         {viewing.items?.length ?? 0} item(s)
                                     </Badge>
                                 </div>
-                                <div className="mt-3 min-h-0 flex-1 scrollbar-gutter:stable overflow-y-auto pr-4">
+                                <div className="scrollbar-gutter:stable mt-3 min-h-0 flex-1 overflow-y-auto pr-4">
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
@@ -576,8 +576,10 @@ export default function Index() {
                             key={item.id}
                             className="flex justify-between gap-2"
                         >
-                            <span className="min-w-0 wrap-break-words">
-                                {item.product_name} × {item.quantity}
+                            <span className="wrap-break-words min-w-0">
+                                {item.product_name} — ₱
+                                {formatMoney(Number(item.unit_price))} ×{' '}
+                                {item.quantity}
                             </span>
                             <span className="shrink-0 tabular-nums">
                                 ₱{formatMoney(Number(item.line_total))}
@@ -612,7 +614,7 @@ export default function Index() {
                             )}
                         </span>
                     </div>
-                    <p className="mt-3 text-center wrap-break-words">
+                    <p className="wrap-break-words mt-3 text-center">
                         {store?.receipt_footer || 'Thank you!'}
                     </p>
                 </div>

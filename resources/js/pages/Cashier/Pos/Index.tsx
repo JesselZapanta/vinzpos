@@ -14,7 +14,13 @@ import type { Product } from '@/types/types';
 import CurrentSale from './CurrentSale';
 import ProductCard from './ProductCard';
 import ReceiptDialog from './ReceiptDialog';
-import type { CartItem, Paginated, ReceiptData, StoreInfo } from './types';
+import {
+    cartLinePricing,
+    type CartItem,
+    type Paginated,
+    type ReceiptData,
+    type StoreInfo,
+} from './types';
 
 type PosProps = {
     products: Paginated<Product>;
@@ -242,7 +248,7 @@ export default function Pos({
     };
 
     const subtotal = cart.reduce(
-        (sum, item) => sum + item.product.selling_price * item.quantity,
+        (sum, item) => sum + cartLinePricing(item.product, item.quantity).total,
         0,
     );
 
@@ -313,7 +319,11 @@ export default function Pos({
             items: cart.map((item) => ({
                 name: item.product.name,
                 quantity: item.quantity,
-                lineTotal: item.product.selling_price * item.quantity,
+                unitPrice: Number(
+                    item.product.price_tiers?.[0]?.unit_price ??
+                        item.product.selling_price,
+                ),
+                lineTotal: cartLinePricing(item.product, item.quantity).total,
             })),
             subtotal,
             discount: discountValue,
@@ -371,6 +381,7 @@ export default function Pos({
                 items: sale.items.map((item: any) => ({
                     name: item.product_name,
                     quantity: item.quantity,
+                    unitPrice: Number(item.unit_price),
                     lineTotal: Number(item.line_total),
                 })),
                 subtotal: Number(sale.subtotal),

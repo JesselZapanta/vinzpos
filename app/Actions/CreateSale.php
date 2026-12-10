@@ -15,7 +15,10 @@ use Illuminate\Support\Facades\DB;
 
 class CreateSale
 {
-    public function __construct(public GenerateDocumentNumber $sequences) {}
+    public function __construct(
+        public GenerateDocumentNumber $sequences,
+        public StockLedger $stockLedger,
+    ) {}
 
     /**
      * Create a completed sale from the cashier's cart.
@@ -79,15 +82,39 @@ class CreateSale
                     throw new OutOfStockException("No items left for {$product->name}.");
                 }
 
-                $unitPrice = (float) $product->selling_price;
-                $lineTotal = round($unitPrice * $item['quantity'], 2);
+                $remaining = $item['quantity'];
+                $tiers = [];
+
+                foreach ($this->stockLedger->priceTiers((int) $product->id) as $tier) {
+                    if ($remaining <= 0) {
+                        break;
+                    }
+
+                    $take = min($remaining, $tier['remaining']);
+
+                    if ($take <= 0) {
+                        continue;
+                    }
+
+                    $tiers[] = [
+                        'quantity' => $take,
+                        'unit_price' => $tier['unit_price'],
+                        'line_total' => round($tier['unit_price'] * $take, 2),
+                    ];
+
+                    $remaining -= $take;
+                }
+
+                if ($remaining > 0) {
+                    throw new OutOfStockException("No items left for {$product->name}.");
+                }
+
+                $lineTotal = round(array_sum(array_column($tiers, 'line_total')), 2);
 
                 $subtotal += $lineTotal;
                 $lines[] = [
                     'product' => $product,
-                    'quantity' => $item['quantity'],
-                    'unit_price' => $unitPrice,
-                    'line_total' => $lineTotal,
+                    'tiers' => $tiers,
                 ];
             }
 
@@ -126,28 +153,26 @@ class CreateSale
             foreach ($lines as $line) {
                 $product = $line['product'];
 
-                SaleItem::create([
-                    'sale_id' => $sale->id,
-                    'product_id' => $product->id,
-                    'product_name' => $product->name,
-                    'sku' => $product->sku,
-                    'quantity' => $line['quantity'],
-                    'unit_price' => $line['unit_price'],
-                    'discount_amount' => 0,
-                    'line_total' => $line['line_total'],
-                ]);
+                foreach ($line['tiers'] as $tier) {
+                    $saleItem = SaleItem::create([
+                        'sale_id' => $sale->id,
+                        'product_id' => $product->id,
+                        'product_name' => $product->name,
+                        'sku' => $product->sku,
+                        'quantity' => $tier['quantity'],
+                        'unit_price' => $tier['unit_price'],
+                        'discount_amount' => 0,
+                        'line_total' => $tier['line_total'],
+                    ]);
 
-                StockMovement::create([
-                    'product_id' => $product->id,
-                    'user_id' => $cashier->id,
-                    'type' => 'sale',
-                    'quantity' => -$line['quantity'],
-                    'unit_cost' => $product->cost_price,
-                    'reference_type' => 'sale',
-                    'reference_id' => $sale->id,
-                    'notes' => "Sold via {$invoiceNumber}",
-                    'occurred_at' => now(),
-                ]);
+                    $this->stockLedger->consume(
+                        $product,
+                        $tier['quantity'],
+                        $saleItem,
+                        $cashier,
+                        "Sold via {$invoiceNumber}",
+                    );
+                }
             }
 
             Payment::create([

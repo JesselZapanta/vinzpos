@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\StockLedger;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Payment;
@@ -37,7 +38,7 @@ function posTestStore(bool $pricesIncludeTax = true): void
     ]);
 }
 
-function posTestProduct(int $onHand = 10): Product
+function posTestProduct(int $onHand = 10, ?User $user = null): Product
 {
     $category = Category::create([
         'name' => fake()->unique()->word(),
@@ -57,14 +58,25 @@ function posTestProduct(int $onHand = 10): Product
     ]);
 
     if ($onHand > 0) {
-        StockMovement::create([
-            'product_id' => $product->id,
-            'user_id' => null,
-            'type' => 'opening',
-            'quantity' => $onHand,
-            'unit_cost' => 100,
-            'occurred_at' => now(),
+        $user ??= User::create([
+            'first_name' => 'Stock',
+            'last_name' => 'Clerk',
+            'role_id' => 2,
+            'email' => fake()->unique()->safeEmail(),
+            'password' => Hash::make('password'),
+            'status' => true,
         ]);
+
+        app(StockLedger::class)->receive(
+            $product,
+            $onHand,
+            100,
+            500,
+            'purchase_order',
+            $product->id,
+            $user,
+            'Opening stock',
+        );
     }
 
     return $product;

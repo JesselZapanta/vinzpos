@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatMoney } from '@/lib/format-money';
 
-import type { CartItem } from './types';
+import { cartLinePricing, type CartItem } from './types';
 
 type CurrentSaleProps = {
     cart: CartItem[];
@@ -173,18 +173,29 @@ export default function CurrentSale({
                                         <span className="shrink-0 text-sm font-semibold tabular-nums">
                                             ₱
                                             {formatMoney(
-                                                item.product.selling_price *
+                                                cartLinePricing(
+                                                    item.product,
                                                     item.quantity,
+                                                ).total,
                                             )}
                                         </span>
                                     </div>
                                     <div className="mt-1.5 flex items-center justify-between gap-2">
-                                        <p className="text-xs text-muted-foreground tabular-nums">
-                                            ₱
-                                            {formatMoney(
-                                                item.product.selling_price,
-                                            )}{' '}
-                                            each
+                                        <p
+                                            className="text-xs text-muted-foreground tabular-nums"
+                                            title={
+                                                cartLinePricing(
+                                                    item.product,
+                                                    item.quantity,
+                                                ).breakdown
+                                            }
+                                        >
+                                            {
+                                                cartLinePricing(
+                                                    item.product,
+                                                    item.quantity,
+                                                ).breakdown
+                                            }
                                         </p>
                                         <div className="flex items-center gap-1">
                                             <Button

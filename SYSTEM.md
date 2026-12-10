@@ -158,7 +158,7 @@ Enforcement: Laravel Policies + role middleware on every route group; UI hides u
 - Search by name/SKU/barcode; filter by category, brand, active status, low stock.
 - Stock quantity is **read-only** on the product page and derived from the ledger.
 - `selling_price` is set manually and never changes automatically when stock is received. Because v1 uses product-level pricing, editing it applies the new price to all remaining stock.
-- `cost_price` is the latest known unit cost, kept for pricing/margin reference. Each delivery's actual cost is stored on its own `stock_movements.unit_cost`.
+- `cost_price` is the latest known unit cost, kept for pricing/margin reference. Each delivery's actual cost is stored on its own `stock_movements.unit_cost`; its selling price at receipt is stored on `stock_movements.unit_price`.
 - Products are never hard-deleted once used in sales; deactivate instead.
 
 #### Categories & Brands
@@ -173,7 +173,7 @@ Enforcement: Laravel Policies + role middleware on every route group; UI hides u
 #### Stock Movements (ledger)
 
 - Immutable record of every stock change: purchase receipt, sale, return, adjustment in/out, opening stock.
-- Fields: product, type, signed quantity, unit cost (actual cost per unit for that receipt), reference document, user, notes, occurred at.
+- Fields: product, type, signed quantity, unit cost (actual cost per unit for that receipt), unit price (selling price captured for that batch), reference document, user, notes, occurred at.
 - `unit_cost` is a historical snapshot; old movements are never revalued when later deliveries cost more or less.
 - Manual stock adjustment requires a reason/note and is recorded as `adjustment_in` or `adjustment_out`.
 - Current stock = `SUM(quantity)` over all movements for the product.
@@ -183,7 +183,7 @@ Enforcement: Laravel Policies + role middleware on every route group; UI hides u
 
 - Create PO for a supplier with multiple line items (product, quantity, unit cost).
 - Statuses: `draft` → `ordered` → `received`; or `cancelled`.
-- Receiving a PO creates one `purchase_receipt` stock movement per line, sets `received_at`, and optionally updates the product's latest cost (`cost_price`). It never changes `selling_price` or revalues stock already on hand.
+- Receiving a PO creates one `purchase_receipt` stock movement per line, sets `received_at`, captures the current `selling_price` on the batch, and optionally updates the product's latest cost (`cost_price`). Later price edits never revalue stock already on hand.
 - PO totals are computed from line items (never stored redundantly).
 
 ### 5.4 Point of Sale
@@ -203,7 +203,7 @@ Enforcement: Laravel Policies + role middleware on every route group; UI hides u
 
 - Sales list with date range, cashier, invoice number, status, total; cashiers see only their own sales.
 - Sale detail shows items, payments, totals, cashier, and receipt.
-- Receipt: store header, invoice number, date/time, cashier, items, discounts, tax, total, payments, change, footer message.
+- Receipt: store header, invoice number, date/time, cashier, items with unit price and quantity, discounts, tax, total, payments, change, footer message.
 - **Return**: select a completed sale, choose items and quantities (≤ sold − already returned), reason, refund method; creates a return document, refund record, and positive stock movements.
 - **Void** (admin only): allowed only for sales with no returns; marks the sale `voided` and reverses stock via movements. Financial totals remain visible for audit.
 - Sales are immutable: no editing of completed sales. Corrections are void + new sale.
@@ -215,9 +215,9 @@ Enforcement: Laravel Policies + role middleware on every route group; UI hides u
 | Report | Contents |
 |--------|----------|
 | Sales summary | Gross sales, discounts, tax, net, transaction count by day/range |
-| Sales by product | Units sold, revenue, per product/category |
+| Sales by product | Units sold, revenue, FIFO cost and margin per product/category |
 | Sales by cashier | Transactions and totals per cashier |
-| Inventory valuation | Estimated on-hand value: quantity × latest `cost_price`, plus quantity × `selling_price`. Batch-exact valuation is a future enhancement. |
+| Inventory valuation | FIFO lot value: `SUM(quantity per batch) × batch unit_cost`, plus on-hand × `selling_price`. |
 | Low stock | Products at or below reorder level |
 | Stock movement history | Ledger filtered by date/product/type |
 | Returns | Returns and refund totals by date range |
@@ -356,7 +356,7 @@ Existing `passkeys`, `sessions`, `password_reset_tokens`, `cache`, and `jobs` ta
 
 > `stock_quantity` is intentionally **absent** — see §6.4.
 >
-> `cost_price` is the latest known unit cost (a reference for pricing and margin). `selling_price` is the current counter price and changes only when an admin edits the product. Old receipts are unaffected because `sale_items` snapshots the price at sale time.
+> `cost_price` is the latest known unit cost (a reference for pricing and margin). `selling_price` is the current counter price for **new receipts** and changes only when an admin edits the product. Old sold batches keep their captured `stock_movements.unit_price`; when editing a product, the admin can tick **Update unsold stock price** to reprice all open batches, or edit each open batch price individually. `sale_items` snapshots the exact price charged.
 
 #### `stock_movements`
 
@@ -368,13 +368,16 @@ Existing `passkeys`, `sessions`, `password_reset_tokens`, `cache`, and `jobs` ta
 | type | enum | `opening`, `purchase_receipt`, `sale`, `return`, `adjustment_in`, `adjustment_out`, `void_reversal` |
 | quantity | integer | signed, not zero (positive = in, negative = out) |
 | unit_cost | decimal(12,2) | nullable (purchase receipts) |
+| unit_price | decimal(12,2) | nullable; selling price captured for the batch |
+| batch_id | bigint unsigned | FK → stock_movements.id, nullable; self-link for receipts, lot reference for later movements |
+| sale_item_id | bigint unsigned | FK → sale_items.id, nullable; sale line that consumed/restored the lot |
 | reference_type | varchar(50) | nullable (e.g., `purchase_order`, `sale`, `return`) |
 | reference_id | bigint unsigned | nullable |
 | notes | varchar(255) | nullable |
 | occurred_at | timestamp | default now, indexed |
 | timestamps | | |
 
-Indexes: `(product_id, occurred_at)`, `(reference_type, reference_id)`, `type`.
+Indexes: `(product_id, occurred_at)`, `(reference_type, reference_id)`, `type`, `(product_id, batch_id)`, `sale_item_id`.
 
 #### `purchase_orders`
 
@@ -510,7 +513,8 @@ Single row enforced in application code (update-or-create on id = 1).
 | Concern | Decision | Rationale |
 |---------|----------|-----------|
 | Stock quantity on product | Not stored; derived from `stock_movements` | Eliminates dual-source-of-truth anomaly; every change is auditable |
-| Cost of stock on hand | Per-receipt `stock_movements.unit_cost`; `products.cost_price` is the latest cost reference | Preserves the actual cost of each delivery without revaluing old stock; v1 valuation is an estimate |
+| Cost of stock on hand | Per-receipt `stock_movements.unit_cost` with `batch_id`; `products.cost_price` is the latest cost reference | Preserves each delivery's cost; FIFO batches are derived from the ledger, not stored twice |
+| Selling price of stock | Per-receipt `stock_movements.unit_price`; `products.selling_price` is the current price for new receipts | Old stock keeps its price when the product is repriced; mixed-price sales split into price tiers |
 | Category/brand names on product | Only FK ids | Avoids transitive dependency and update anomalies (3NF) |
 | Supplier details on PO | Only `supplier_id` | Supplier master data lives in one place |
 | Payments | Separate `payments` table | Removes repeating payment columns from `sales` (1NF); supports split payments |
@@ -544,7 +548,7 @@ Single row enforced in application code (update-or-create on id = 1).
 4. Compute line totals, line discounts, order discount, tax per settings, and grand total (round half-up at 2 decimals).
 5. Generate `invoice_number` from `document_sequences` inside the transaction.
 6. Insert `sales`, `sale_items` (with snapshots), and one or more `payments`.
-7. Insert negative `stock_movements` of type `sale` for each line.
+7. Insert negative `stock_movements` of type `sale` for each FIFO batch consumed by each line, with `batch_id` and `sale_item_id`.
 8. Verify `SUM(payments.amount) ≥ total`; commit; return the receipt payload.
 
 Failure at any step rolls back everything — no partial sales, no partial stock changes.
@@ -850,7 +854,7 @@ Definition of done per phase: routes + policies + validation + UI (mobile-first)
 9. **E-receipts** via email/SMS and a public receipt verification page.
 10. **Audit log table** for admin actions beyond stock/sales.
 11. **Dashboard charts** (sales trends, top products) with date comparisons.
-12. **Batch/FIFO costing** — per-delivery cost layers for exact inventory valuation, COGS, and margin reporting.
+12. **Expiry/FEFO and serial tracking** — advanced lot features beyond FIFO cost layers (FIFO costing is implemented in v1).
 13. **Versioned store settings** — `store_setting_versions` referenced by sales so reprints show the exact header/TIN/footer used at sale time (still normalized).
 
 ---
@@ -870,7 +874,7 @@ Definition of done per phase: routes + policies + validation + UI (mobile-first)
 | 9 | Product deletion? | Deactivate only (`is_active`) |
 | 10 | Who can void sales? | Admin only |
 | 11 | WiFi vendo operations? | Deferred — not in current scope; no vendo tables, routes, pages, or seeders until Phase 1 is complete |
-| 12 | How are price changes handled when new stock costs more? | `selling_price` is manual and never auto-changes; each receipt stores its own `unit_cost`; `products.cost_price` is the latest cost reference; inventory valuation is an estimate in v1 |
+| 12 | How are price changes handled when new stock costs more? | `selling_price` is manual and applies only to new receipts; each batch stores its own `unit_cost` and `unit_price`; old stock keeps its price; checkout charges FIFO price tiers |
 | 13 | How long are sales and receipts retained? | Permanently — sales, payments, returns, and stock movements are never hard-deleted; voids and returns only add state/rows |
 
 Any change to these decisions must be reflected in the schema and business rules above before implementation.

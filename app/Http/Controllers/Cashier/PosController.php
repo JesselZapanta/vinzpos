@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Cashier;
 
 use App\Actions\CreateSale;
+use App\Actions\StockLedger;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Cashier\StoreSaleRequest;
 use App\Models\Product;
@@ -15,6 +16,8 @@ use Inertia\Response;
 
 class PosController extends Controller
 {
+    public function __construct(public StockLedger $stockLedger) {}
+
     public function index(Request $request): Response
     {
         $search = trim($request->string('search')->toString());
@@ -37,6 +40,12 @@ class PosController extends Controller
             ->orderBy('name')
             ->paginate(12)
             ->withQueryString();
+
+        $products->getCollection()->transform(function (Product $product) {
+            $product->setAttribute('price_tiers', $this->stockLedger->priceTiers((int) $product->id));
+
+            return $product;
+        });
 
         $store = StoreSetting::query()->first([
             'store_name',

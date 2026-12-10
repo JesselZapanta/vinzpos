@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\StockLedger;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Payment;
@@ -52,16 +53,8 @@ function returnsSale(User $cashier, string $invoice, int $quantity = 2, string $
         'tin' => '999-888-777',
     ]);
 
-    StockMovement::create([
-        'product_id' => $product->id,
-        'user_id' => $cashier->id,
-        'type' => 'opening',
-        'quantity' => 10,
-        'unit_cost' => 100,
-        'reference_type' => 'opening',
-        'notes' => 'Opening stock',
-        'occurred_at' => now(),
-    ]);
+    $ledger = app(StockLedger::class);
+    $ledger->receive($product, 10, 100, 500, 'purchase_order', $product->id, $cashier, 'Opening stock');
 
     $sale = Sale::create([
         'invoice_number' => $invoice,
@@ -75,7 +68,7 @@ function returnsSale(User $cashier, string $invoice, int $quantity = 2, string $
         'sold_at' => now(),
     ]);
 
-    SaleItem::create([
+    $saleItem = SaleItem::create([
         'sale_id' => $sale->id,
         'product_id' => $product->id,
         'product_name' => $product->name,
@@ -86,17 +79,7 @@ function returnsSale(User $cashier, string $invoice, int $quantity = 2, string $
         'line_total' => 500 * $quantity,
     ]);
 
-    StockMovement::create([
-        'product_id' => $product->id,
-        'user_id' => $cashier->id,
-        'type' => 'sale',
-        'quantity' => -$quantity,
-        'unit_cost' => 100,
-        'reference_type' => 'sale',
-        'reference_id' => $sale->id,
-        'notes' => "Sold via {$invoice}",
-        'occurred_at' => now(),
-    ]);
+    $ledger->consume($product, $quantity, $saleItem, $cashier, "Sold via {$invoice}");
 
     Payment::create([
         'sale_id' => $sale->id,

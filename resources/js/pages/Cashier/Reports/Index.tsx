@@ -39,6 +39,9 @@ const moneyKeys = [
     'discounts',
     'cost_value',
     'selling_value',
+    'cost',
+    'margin',
+    'lot_cost',
 ];
 
 const isMoney = (key: string, row: Record<string, string | number | null>) => {

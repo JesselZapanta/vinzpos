@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\StockLedger;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Payment;
@@ -7,7 +8,6 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SaleReturn;
-use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -51,16 +51,8 @@ function cashierReturnsSale(User $cashier, string $invoice, int $quantity = 2, s
         'tin' => '111-222-333',
     ]);
 
-    StockMovement::create([
-        'product_id' => $product->id,
-        'user_id' => $cashier->id,
-        'type' => 'opening',
-        'quantity' => 10,
-        'unit_cost' => 100,
-        'reference_type' => 'opening',
-        'notes' => 'Opening stock',
-        'occurred_at' => now(),
-    ]);
+    $ledger = app(StockLedger::class);
+    $ledger->receive($product, 10, 100, 500, 'purchase_order', $product->id, $cashier, 'Opening stock');
 
     $sale = Sale::create([
         'invoice_number' => $invoice,
@@ -74,7 +66,7 @@ function cashierReturnsSale(User $cashier, string $invoice, int $quantity = 2, s
         'sold_at' => now(),
     ]);
 
-    SaleItem::create([
+    $saleItem = SaleItem::create([
         'sale_id' => $sale->id,
         'product_id' => $product->id,
         'product_name' => $product->name,
@@ -85,17 +77,7 @@ function cashierReturnsSale(User $cashier, string $invoice, int $quantity = 2, s
         'line_total' => 500 * $quantity,
     ]);
 
-    StockMovement::create([
-        'product_id' => $product->id,
-        'user_id' => $cashier->id,
-        'type' => 'sale',
-        'quantity' => -$quantity,
-        'unit_cost' => 100,
-        'reference_type' => 'sale',
-        'reference_id' => $sale->id,
-        'notes' => "Sold via {$invoice}",
-        'occurred_at' => now(),
-    ]);
+    $ledger->consume($product, $quantity, $saleItem, $cashier, "Sold via {$invoice}");
 
     Payment::create([
         'sale_id' => $sale->id,

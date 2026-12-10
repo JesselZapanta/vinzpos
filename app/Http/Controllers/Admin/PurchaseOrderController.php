@@ -3,23 +3,29 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\GenerateDocumentNumber;
+use App\Actions\StockLedger;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StorePurchaseOrderRequest;
 use App\Http\Requests\Admin\UpdatePurchaseOrderRequest;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
-use App\Models\StockMovement;
 use App\Models\Supplier;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Inertia\Response;
 
 class PurchaseOrderController extends Controller
 {
-    public function __construct(public GenerateDocumentNumber $sequences) {}
+    public function __construct(
+        public GenerateDocumentNumber $sequences,
+        public StockLedger $stockLedger,
+    ) {}
 
-    public function index()
+    public function index(): Response
     {
         return inertia('Admin/PurchaseOrder/Index');
     }
@@ -53,7 +59,7 @@ class PurchaseOrderController extends Controller
 
     public function show(string $id): JsonResponse
     {
-        $order = PurchaseOrder::with(['supplier:id,name', 'user:id,first_name,last_name', 'items.product:id,name,sku'])
+        $order = PurchaseOrder::with(['supplier:id,name', 'user:id,first_name,last_name', 'items.product:id,name,sku,selling_price'])
             ->findOrFail($id);
 
         return response()->json(['order' => $order]);
@@ -102,9 +108,12 @@ class PurchaseOrderController extends Controller
                 'notes' => $data['notes'] ?? null,
             ]);
 
-            $productIds = collect($data['items'])->pluck('product_id')->unique()->values()->all();
+            $rawItems = is_array($data['items'] ?? null) ? $data['items'] : [];
+            $items = array_values(array_filter($rawItems, 'is_array'));
 
-            foreach ($data['items'] as $item) {
+            $productIds = collect($items)->pluck('product_id')->unique()->values()->all();
+
+            foreach ($items as $item) {
                 $order->items()->updateOrCreate(
                     ['product_id' => $item['product_id']],
                     ['quantity' => $item['quantity'], 'unit_cost' => $item['unit_cost']],
@@ -158,9 +167,9 @@ class PurchaseOrderController extends Controller
         ]);
     }
 
-    public function receive(string $id): JsonResponse
+    public function receive(string $id, Request $request): JsonResponse
     {
-        $order = PurchaseOrder::findOrFail($id);
+        $order = PurchaseOrder::with('items.product:id,name')->findOrFail($id);
 
         if ($order->status === 'received') {
             return response()->json([
@@ -174,21 +183,52 @@ class PurchaseOrderController extends Controller
             ], 400);
         }
 
-        DB::transaction(function () use ($order) {
-            foreach ($order->items as $item) {
-                StockMovement::create([
-                    'product_id' => $item->product_id,
-                    'user_id' => Auth::id(),
-                    'type' => 'purchase_receipt',
-                    'quantity' => $item->quantity,
-                    'unit_cost' => $item->unit_cost,
-                    'reference_type' => 'purchase_order',
-                    'reference_id' => $order->id,
-                    'notes' => 'Received via '.$order->po_number,
+        $data = $request->validate([
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.purchase_order_item_id' => ['required', 'integer'],
+            'items.*.selling_price' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $prices = [];
+
+        foreach ($data['items'] as $priceRow) {
+            if (! is_array($priceRow)) {
+                continue;
+            }
+
+            $prices[(int) $priceRow['purchase_order_item_id']] = (float) $priceRow['selling_price'];
+        }
+
+        foreach ($order->items as $item) {
+            if (! array_key_exists($item->id, $prices)) {
+                throw ValidationException::withMessages([
+                    'items' => 'A selling price is required for '.($item->product->name).'.',
                 ]);
+            }
+        }
+
+        /** @var User $user */
+        $user = Auth::user();
+
+        DB::transaction(function () use ($order, $user, $prices) {
+            foreach ($order->items as $item) {
+                $product = Product::query()->whereKey((int) $item->product_id)->firstOrFail();
+                $sellingPrice = $prices[$item->id];
+
+                $this->stockLedger->receive(
+                    $product,
+                    $item->quantity,
+                    (float) $item->unit_cost,
+                    $sellingPrice,
+                    'purchase_order',
+                    $order->id,
+                    $user,
+                    'Received via '.$order->po_number,
+                );
 
                 Product::where('id', $item->product_id)->update([
                     'cost_price' => $item->unit_cost,
+                    'selling_price' => $sellingPrice,
                 ]);
             }
 

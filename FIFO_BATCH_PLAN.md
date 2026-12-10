@@ -212,7 +212,7 @@ npm run build
 - Expiry dates / FEFO.
 - Multi-location stock.
 - Backfilling existing databases (fresh installs only).
-- Changing selling price, discounts, tax, invoice numbering, receipts, roles or UI outside reports.
+- Changing discounts, tax, invoice numbering, roles or UI outside POS/reports/receipts. Selling price is now captured per batch — see §14.
 
 ## 13. Risks and mitigations
 
@@ -223,3 +223,17 @@ npm run build
 | Return after original batch is exhausted | Restore using recorded `batch_id`; batches are never deleted |
 | More movement rows per sale | Acceptable; ledger is append-only and reports are SQL-aggregated |
 | Group-by cost at scale | Allowed by spec: add a rebuildable derived cache later, never a second source of truth |
+
+## 14. Mixed selling prices per batch
+
+Cost FIFO alone was insufficient: editing `products.selling_price` still revalued all on-hand units. Implemented extension:
+
+- `stock_movements.unit_price` captures the selling price at receipt time. Editing a product changes only future batches.
+- `StockLedger::priceTiers()` exposes FIFO tiers (`batch_id`, `unit_price`, `remaining`).
+- POS product cards show the oldest available price with a `Multiple prices` badge when tiers differ; the cart shows a `1 × ₱old + 2 × ₱new` breakdown and uses it for subtotal.
+- Checkout creates one `sale_item` per price tier, each with its own `unit_price`, and charges the correct FIFO tiers.
+- Returns refund the exact tier's `unit_price`; void/reverse still restore the original batch at original cost.
+- Receipts and Sale History print unit price per item, not only the line total.
+- Reports aggregate sale items by product (not by line) and expose Lot Price alongside Lot Cost.
+- Product editing has an **Update unsold stock price** checkbox: when checked, `StockLedger::repriceOpenBatches()` updates only batches with remaining stock; sold history stays untouched.
+- When unchecked, the edit dialog lists each open batch with its remaining quantity, cost and an editable price. `StockLedger::repriceBatch()` updates that single batch, so old and new batches can keep different prices.

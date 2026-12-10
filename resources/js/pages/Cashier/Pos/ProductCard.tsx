@@ -1,6 +1,5 @@
 import { ImageIcon, Plus } from 'lucide-react';
 
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatMoney } from '@/lib/format-money';
 import type { Product } from '@/types/types';
@@ -12,18 +11,6 @@ type ProductCardProps = {
     onAdd: (product: Product) => void;
 };
 
-function stockVariant(onHand: number) {
-    if (onHand <= 0) {
-        return 'destructive' as const;
-    }
-
-    if (onHand <= 5) {
-        return 'outline' as const;
-    }
-
-    return 'secondary' as const;
-}
-
 export default function ProductCard({
     product,
     quantityInCart,
@@ -31,6 +18,7 @@ export default function ProductCard({
     onAdd,
 }: ProductCardProps) {
     const onHand = product.on_hand ?? 0;
+    const tiers = product.price_tiers ?? [];
     let addLabel = `Add ${product.name} to sale`;
 
     if (quantityInCart > 0) {
@@ -52,11 +40,19 @@ export default function ProductCard({
             aria-label={addLabel}
             className={`group flex h-auto min-h-24 items-stretch gap-0 overflow-hidden rounded-lg border-border bg-card p-0 text-left shadow-xs transition-colors duration-200 hover:border-foreground/25 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring active:bg-muted disabled:cursor-not-allowed disabled:opacity-50 ${collapseClass}`}
         >
-            <span className="flex w-20 shrink-0 items-center justify-center border-r border-border/60 bg-muted/50">
-                <ImageIcon
-                    className="h-7 w-7 text-muted-foreground"
-                    aria-hidden="true"
-                />
+            <span className="flex w-20 shrink-0 items-center justify-center overflow-hidden border-r border-border/60 bg-muted/50">
+                {product.photo_url ? (
+                    <img
+                        src={product.photo_url}
+                        alt={product.name}
+                        className="h-full w-full object-cover"
+                    />
+                ) : (
+                    <ImageIcon
+                        className="h-7 w-7 text-muted-foreground"
+                        aria-hidden="true"
+                    />
+                )}
             </span>
             <span className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3">
                 <span className="flex min-w-0 items-start justify-between gap-2">
@@ -87,16 +83,22 @@ export default function ProductCard({
                         )}
                     </span>
                 </span>
-                <span className="flex items-end justify-between gap-2">
-                    <span className="text-sm font-semibold tabular-nums">
-                        ₱{formatMoney(product.selling_price)}
-                    </span>
-                    <Badge
-                        variant={stockVariant(onHand)}
-                        className="shrink-0 tabular-nums"
-                    >
-                        {onHand} {product.unit || 'pc'} left
-                    </Badge>
+                <span className="flex flex-col gap-0.5">
+                    {tiers.length > 0 ? (
+                        tiers.map((tier) => (
+                            <span
+                                key={tier.batch_id}
+                                className="text-[11px] leading-snug tabular-nums"
+                            >
+                                {tier.remaining} {product.unit || 'pc'} @ ₱
+                                {formatMoney(Number(tier.unit_price))}
+                            </span>
+                        ))
+                    ) : (
+                        <span className="text-sm font-semibold tabular-nums">
+                            ₱{formatMoney(Number(product.selling_price))}
+                        </span>
+                    )}
                 </span>
             </span>
         </Button>

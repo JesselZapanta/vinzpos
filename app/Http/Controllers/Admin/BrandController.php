@@ -2,24 +2,29 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\StoreWebpImage;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreBrandRequest;
 use App\Http\Requests\Admin\UpdateBrandRequest;
 use App\Models\Brand;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Inertia\Response;
 
 class BrandController extends Controller
 {
-    public function index()
+    public function __construct(public StoreWebpImage $images) {}
+
+    public function index(): Response
     {
         return inertia('Admin/Brand/Index');
     }
 
-    public function getdata(Request $request)
+    public function getdata(Request $request): JsonResponse
     {
         $search = trim($request->input('search'));
-
 
         $brands = Brand::query()
             ->when($search, function ($query) use ($search) {
@@ -36,10 +41,18 @@ class BrandController extends Controller
         ]);
     }
 
-    public function store(StoreBrandRequest $request)
+    public function store(StoreBrandRequest $request): JsonResponse
     {
+        $data = $request->validated();
+        $photo = $request->file('photo');
 
-        $brand = Brand::create($request->validated());
+        if ($photo instanceof UploadedFile) {
+            $data['photo'] = $this->images->handle($photo, 'brands');
+        } else {
+            unset($data['photo']);
+        }
+
+        $brand = Brand::create($data);
 
         return response()->json([
             'message' => 'Brand created successfully',
@@ -47,11 +60,25 @@ class BrandController extends Controller
         ], 201);
     }
 
-    public function update(string $id, UpdateBrandRequest $request)
+    public function update(string $id, UpdateBrandRequest $request): JsonResponse
     {
         $brand = Brand::findOrFail($id);
-
         $data = $request->validated();
+        $removePhoto = (bool) ($data['remove_photo'] ?? false);
+        unset($data['remove_photo']);
+
+        $photo = $request->file('photo');
+        $oldPhoto = $brand->getAttribute('photo');
+
+        if ($photo instanceof UploadedFile) {
+            $this->images->delete(is_string($oldPhoto) ? $oldPhoto : null);
+            $data['photo'] = $this->images->handle($photo, 'brands');
+        } elseif ($removePhoto) {
+            $this->images->delete(is_string($oldPhoto) ? $oldPhoto : null);
+            $data['photo'] = null;
+        } else {
+            unset($data['photo']);
+        }
 
         $brand->update($data);
 
@@ -61,17 +88,20 @@ class BrandController extends Controller
         ]);
     }
 
-    public function delete(string $id)
+    public function delete(string $id): JsonResponse
     {
         $brand = Brand::findOrFail($id);
 
-        if(DB::table('products')->where('brand_id', $brand->id)->exists()) {
+        if (DB::table('products')->where('brand_id', $brand->id)->exists()) {
             return response()->json([
                 'message' => 'Cannot delete brand. There are products associated with this brand.',
             ], 400);
         }
 
+        $photo = $brand->getAttribute('photo');
         $brand->delete();
+
+        $this->images->delete(is_string($photo) ? $photo : null);
 
         return response()->json([
             'message' => 'Brand deleted successfully',

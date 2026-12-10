@@ -136,13 +136,28 @@ export type DashboardData = {
     }>;
 };
 
+export type DashboardTrendPoint = {
+    date: string;
+    gross: number;
+    discounts: number;
+    tax: number;
+    refunds: number;
+    net: number;
+    transactions: number;
+    returns_count: number;
+};
+
+export type AdminDashboardData = DashboardData & {
+    trend: DashboardTrendPoint[];
+};
+
 export type PurchaseOrderItem = {
     id: number;
     purchase_order_id: number;
     product_id: number;
     quantity: number;
     unit_cost: number | string;
-    product?: Pick<Product, 'id' | 'name' | 'sku'>;
+    product?: Pick<Product, 'id' | 'name' | 'sku' | 'selling_price'>;
 };
 
 export type PurchaseOrder = {
@@ -189,6 +204,8 @@ export type Brand = {
     id: number;
     name: string;
     description: string | null;
+    photo?: string | null;
+    photo_url?: string | null;
     status: boolean;
 };
 
@@ -212,18 +229,28 @@ export type StoreSetting = {
     return_prefix: string;
 };
 
+export type PriceTier = {
+    batch_id: number;
+    unit_price: number | string;
+    remaining: number;
+};
+
 export type Product = {
     id: number;
     sku: string;
     barcode: string;
     name: string;
     category_id: number;
+    category?: Pick<Category, 'id' | 'name'>;
     brand_id: number | null;
     description: string;
+    photo?: string | null;
+    photo_url?: string | null;
     unit: string;
     cost_price: number;
     selling_price: number;
     reorder_level: number;
     on_hand?: number;
+    price_tiers?: PriceTier[];
     status: boolean;
 };

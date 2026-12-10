@@ -1,10 +1,11 @@
-import { Head } from "@inertiajs/react";
-import type { FormEvent } from "react";
-import { useEffect, useState } from "react";
-import axios from "axios";
-import { toast } from "sonner";
+import { Head } from '@inertiajs/react';
+import { ImageIcon } from 'lucide-react';
+import type { ChangeEvent, FormEvent } from 'react';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
@@ -12,18 +13,18 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
     SelectItem,
     SelectTrigger,
     SelectValue,
-} from "@/components/ui/select";
-import InputError from "@/components/input-error";
-import { Spinner } from "@/components/ui/spinner";
+} from '@/components/ui/select';
+import InputError from '@/components/input-error';
+import { Spinner } from '@/components/ui/spinner';
 import {
     Table,
     TableBody,
@@ -32,7 +33,7 @@ import {
     TableHead,
     TableHeader,
     TableRow,
-} from "@/components/ui/table";
+} from '@/components/ui/table';
 
 import {
     Popover,
@@ -42,35 +43,45 @@ import {
     PopoverHeader,
     PopoverTitle,
     PopoverTrigger,
-} from "@/components/ui/popover";
+} from '@/components/ui/popover';
 
-import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
-import { Brand, Category, Product } from "@/types/types";
-import { units } from "@/lib/units";
-import { formatMoney } from "@/lib/format-money";
+import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Textarea } from '@/components/ui/textarea';
+import { Brand, Category, Product } from '@/types/types';
+import { units } from '@/lib/units';
+import { formatMoney } from '@/lib/format-money';
 
 const emptyForm = {
-    name: "",
-    category_id: "",
-    brand_id: "",
-    description: "",
-    unit: "pc",
-    cost_price: "",
-    selling_price: "",
-    reorder_level: "0",
-    status: "1",
+    name: '',
+    category_id: '',
+    brand_id: '',
+    description: '',
+    unit: 'pc',
+    cost_price: '',
+    selling_price: '',
+    reorder_level: '0',
+    status: '1',
+    reprice_batches: true,
 };
 
 const statuses = [
-    { value: "1", label: "Active" },
-    { value: "0", label: "Inactive" },
+    { value: '1', label: 'Active' },
+    { value: '0', label: 'Inactive' },
 ];
+
+type OpenBatch = {
+    batch_id: number;
+    remaining: number;
+    unit_cost: number;
+    unit_price: number;
+    occurred_at: string;
+};
 
 export default function Index() {
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
-    const [search, setSearch] = useState("");
+    const [search, setSearch] = useState('');
 
     const [page, setPage] = useState(1);
     const [lastPage, setLastPage] = useState(1);
@@ -82,6 +93,10 @@ export default function Index() {
     const [errors, setErrors] = useState<Record<string, string[]>>({});
     const [saving, setSaving] = useState(false);
     const [deletingId, setDeletingId] = useState<number | null>(null);
+    const [batches, setBatches] = useState<OpenBatch[]>([]);
+    const [photoFile, setPhotoFile] = useState<File | null>(null);
+    const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+    const [removePhoto, setRemovePhoto] = useState(false);
 
     const [categories, setCategories] = useState<Category[]>([]);
     const [brands, setBrands] = useState<Brand[]>([]);
@@ -90,7 +105,7 @@ export default function Index() {
         setLoading(true);
 
         try {
-            const res = await axios.get("/admin/products/getdata", {
+            const res = await axios.get('/admin/products/getdata', {
                 params: { page: pageNumber, search: term || undefined },
             });
             setProducts(res.data.products.data);
@@ -100,7 +115,7 @@ export default function Index() {
             setCategories(res.data.categories);
             setBrands(res.data.brands);
         } catch (error) {
-            console.error("Error fetching products:", error);
+            console.error('Error fetching products:', error);
         } finally {
             setLoading(false);
         }
@@ -115,25 +130,64 @@ export default function Index() {
     const openCreate = () => {
         setEditingProduct(null);
         setForm(emptyForm);
+        setBatches([]);
+        setPhotoFile(null);
+        setPhotoPreview(null);
+        setRemovePhoto(false);
         setErrors({});
         setOpen(true);
     };
 
-    const openEdit = (product: Product) => {
+    const openEdit = async (product: Product) => {
         setEditingProduct(product);
         setForm({
-            name: product.name ?? "",
-            category_id: String(product.category_id ?? ""),
-            brand_id: product.brand_id ? String(product.brand_id) : "",
-            description: product.description ?? "",
-            unit: product.unit ?? "pc",
-            cost_price: String(product.cost_price ?? ""),
-            selling_price: String(product.selling_price ?? ""),
-            reorder_level: String(product.reorder_level ?? "0"),
-            status: product.status ? "1" : "0",
+            name: product.name ?? '',
+            category_id: String(product.category_id ?? ''),
+            brand_id: product.brand_id ? String(product.brand_id) : '',
+            description: product.description ?? '',
+            unit: product.unit ?? 'pc',
+            cost_price: String(product.cost_price ?? ''),
+            selling_price: String(product.selling_price ?? ''),
+            reorder_level: String(product.reorder_level ?? '0'),
+            status: product.status ? '1' : '0',
+            reprice_batches: true,
         });
         setErrors({});
+        setBatches([]);
+        setPhotoFile(null);
+        setPhotoPreview(product.photo_url ?? null);
+        setRemovePhoto(false);
         setOpen(true);
+
+        try {
+            const res = await axios.get(
+                `/admin/products/${product.id}/batches`,
+            );
+            setBatches(res.data.batches);
+        } catch (error: any) {
+            toast.error(
+                error.response?.data?.message ??
+                    'Failed to load product batches.',
+            );
+        }
+    };
+
+    const handlePhotoChange = (e: ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0] ?? null;
+        setPhotoFile(file);
+        setRemovePhoto(false);
+
+        if (file) {
+            setPhotoPreview(URL.createObjectURL(file));
+        } else {
+            setPhotoPreview(null);
+        }
+    };
+
+    const removeSelectedPhoto = () => {
+        setPhotoFile(null);
+        setPhotoPreview(null);
+        setRemovePhoto(true);
     };
 
     const handleSubmit = async (e: FormEvent) => {
@@ -143,14 +197,46 @@ export default function Index() {
 
         try {
             let res;
+            const payload = new FormData();
+
+            for (const [key, value] of Object.entries(form)) {
+                if (key === 'reprice_batches') {
+                    payload.append(key, value ? '1' : '0');
+                } else {
+                    payload.append(key, String(value ?? ''));
+                }
+            }
 
             if (editingProduct) {
-                res = await axios.put(
+                payload.append('_method', 'PUT');
+
+                batches.forEach((batch, index) => {
+                    payload.append(
+                        `batch_prices[${index}][batch_id]`,
+                        String(batch.batch_id),
+                    );
+                    payload.append(
+                        `batch_prices[${index}][unit_price]`,
+                        String(batch.unit_price),
+                    );
+                });
+            }
+
+            if (photoFile) {
+                payload.append('photo', photoFile);
+            }
+
+            if (removePhoto) {
+                payload.append('remove_photo', '1');
+            }
+
+            if (editingProduct) {
+                res = await axios.post(
                     `/admin/products/${editingProduct.id}`,
-                    form,
+                    payload,
                 );
             } else {
-                res = await axios.post("/admin/products", form);
+                res = await axios.post('/admin/products', payload);
             }
 
             toast.success(res.data.message);
@@ -175,7 +261,7 @@ export default function Index() {
             );
         } catch (error: any) {
             toast.error(
-                error.response?.data?.message ?? "Failed to delete product.",
+                error.response?.data?.message ?? 'Failed to delete product.',
             );
         } finally {
             setDeletingId(null);
@@ -183,10 +269,10 @@ export default function Index() {
     };
 
     const categoryName = (id: number) =>
-        categories.find((category) => category.id === id)?.name ?? "N/A";
+        categories.find((category) => category.id === id)?.name ?? 'N/A';
 
     const brandName = (id: number | null) =>
-        id ? brands.find((brand) => brand.id === id)?.name ?? "N/A" : "N/A";
+        id ? (brands.find((brand) => brand.id === id)?.name ?? 'N/A') : 'N/A';
 
     return (
         <>
@@ -194,7 +280,7 @@ export default function Index() {
                 <meta name="robots" content="noindex, nofollow" />
             </Head>
             <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
-                <div className="p-4 rounded-md border border-sidebar-border/70 dark:border-sidebar-border flex items-center justify-between gap-4">
+                <div className="flex items-center justify-between gap-4 rounded-md border border-sidebar-border/70 p-4 dark:border-sidebar-border">
                     <Input
                         type="search"
                         value={search}
@@ -207,12 +293,13 @@ export default function Index() {
                         Add New
                     </Button>
                 </div>
-                <div className="p-4 rounded-md border border-sidebar-border/70 dark:border-sidebar-border">
+                <div className="rounded-md border border-sidebar-border/70 p-4 dark:border-sidebar-border">
                     <Table>
                         <TableCaption>List of Products</TableCaption>
                         <TableHeader>
                             <TableRow>
                                 <TableHead className="w-[100px]">ID</TableHead>
+                                <TableHead>Photo</TableHead>
                                 <TableHead>SKU</TableHead>
                                 <TableHead>Name</TableHead>
                                 <TableHead>Category</TableHead>
@@ -231,7 +318,7 @@ export default function Index() {
                             {loading ? (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={11}
+                                        colSpan={12}
                                         className="text-center"
                                     >
                                         <div className="flex justify-center">
@@ -245,6 +332,19 @@ export default function Index() {
                                         <TableCell className="font-medium">
                                             {product?.id}
                                         </TableCell>
+                                        <TableCell>
+                                            {product.photo_url ? (
+                                                <img
+                                                    src={product.photo_url}
+                                                    alt={product.name}
+                                                    className="h-10 w-10 rounded-md object-cover"
+                                                />
+                                            ) : (
+                                                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted">
+                                                    <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                                                </div>
+                                            )}
+                                        </TableCell>
                                         <TableCell>{product?.sku}</TableCell>
                                         <TableCell>{product?.name}</TableCell>
                                         <TableCell>
@@ -257,9 +357,12 @@ export default function Index() {
                                             ₱{formatMoney(product.cost_price)}
                                         </TableCell>
                                         <TableCell>
-                                            ₱{formatMoney(product.selling_price)}
+                                            ₱
+                                            {formatMoney(product.selling_price)}
                                         </TableCell>
-                                        <TableCell>{product.on_hand ?? 0}</TableCell>
+                                        <TableCell>
+                                            {product.on_hand ?? 0}
+                                        </TableCell>
                                         <TableCell>
                                             {product?.reorder_level}
                                         </TableCell>
@@ -272,7 +375,7 @@ export default function Index() {
                                                 </Badge>
                                             )}
                                         </TableCell>
-                                        <TableCell className="text-right gap-2 flex justify-end">
+                                        <TableCell className="flex justify-end gap-2 text-right">
                                             <Button
                                                 variant="secondary"
                                                 onClick={() =>
@@ -342,7 +445,7 @@ export default function Index() {
                             ) : (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={11}
+                                        colSpan={12}
                                         className="text-center"
                                     >
                                         No Products Found
@@ -377,24 +480,25 @@ export default function Index() {
             </div>
 
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+                <DialogContent className="max-h-[90vh] [scrollbar-width:none] overflow-y-auto [-ms-overflow-style:none] sm:max-w-xl [&::-webkit-scrollbar]:hidden">
                     <DialogHeader>
                         <DialogTitle>
-                            {editingProduct ? "Edit Product" : "Add Product"}
+                            {editingProduct ? 'Edit Product' : 'Add Product'}
                         </DialogTitle>
                         <DialogDescription>
                             {editingProduct
                                 ? "Update the product's details below."
-                                : "Fill in the details to create a new product."}
+                                : 'Fill in the details to create a new product.'}
                         </DialogDescription>
                     </DialogHeader>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-                            <div className="space-y-2">
+                        <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+                            <div className="space-y-2 sm:col-span-2">
                                 <Label htmlFor="name">Product Name</Label>
                                 <Input
                                     id="name"
+                                    className="w-full"
                                     value={form.name}
                                     onChange={(e) =>
                                         setForm({
@@ -407,6 +511,45 @@ export default function Index() {
                                 <InputError message={errors.name?.[0]} />
                             </div>
 
+                            <div className="space-y-2 sm:col-span-2">
+                                <Label htmlFor="photo">Product Photo</Label>
+                                <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                                    {photoPreview ? (
+                                        <img
+                                            src={photoPreview}
+                                            alt="Product preview"
+                                            className="h-24 w-24 rounded-md border object-cover"
+                                        />
+                                    ) : (
+                                        <div className="flex h-24 w-24 items-center justify-center rounded-md border bg-muted">
+                                            <ImageIcon className="h-6 w-6 text-muted-foreground" />
+                                        </div>
+                                    )}
+                                    <div className="flex-1 space-y-2">
+                                        <Input
+                                            id="photo"
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            onChange={handlePhotoChange}
+                                        />
+                                        <p className="text-xs text-muted-foreground">
+                                            JPG, PNG or WebP, up to 2 MB.
+                                        </p>
+                                        {photoPreview && (
+                                            <Button
+                                                type="button"
+                                                variant="secondary"
+                                                size="sm"
+                                                onClick={removeSelectedPhoto}
+                                            >
+                                                Remove photo
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
+                                <InputError message={errors.photo?.[0]} />
+                            </div>
+
                             <div className="space-y-2">
                                 <Label htmlFor="unit">Unit</Label>
                                 <Select
@@ -415,10 +558,7 @@ export default function Index() {
                                         setForm({ ...form, unit: value })
                                     }
                                 >
-                                    <SelectTrigger
-                                        id="unit"
-                                        className="w-full"
-                                    >
+                                    <SelectTrigger id="unit" className="w-full">
                                         <SelectValue placeholder="Select product unit" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -541,6 +681,105 @@ export default function Index() {
                                 />
                             </div>
 
+                            {editingProduct && (
+                                <div className="space-y-2 sm:col-span-2">
+                                    <div className="flex items-start gap-2">
+                                        <Checkbox
+                                            id="reprice_batches"
+                                            checked={form.reprice_batches}
+                                            onCheckedChange={(checked) =>
+                                                setForm({
+                                                    ...form,
+                                                    reprice_batches:
+                                                        checked === true,
+                                                })
+                                            }
+                                        />
+                                        <div>
+                                            <Label htmlFor="reprice_batches">
+                                                Update unsold stock price
+                                            </Label>
+                                            <p className="text-xs text-muted-foreground">
+                                                Applies the new selling price to
+                                                batches that still have stock
+                                                left.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <InputError
+                                        message={errors.reprice_batches?.[0]}
+                                    />
+                                </div>
+                            )}
+
+                            {editingProduct && batches.length > 0 && (
+                                <div className="space-y-2 sm:col-span-2">
+                                    <Label>Open batch prices</Label>
+                                    <p className="text-xs text-muted-foreground">
+                                        Set the price for each batch that still
+                                        has stock. Uncheck the option above to
+                                        edit them individually.
+                                    </p>
+                                    <div className="space-y-2">
+                                        {batches.map((batch) => (
+                                            <div
+                                                key={batch.batch_id}
+                                                className="grid grid-cols-1 gap-2 rounded-md border p-3 sm:grid-cols-[1fr_140px] sm:items-center"
+                                            >
+                                                <div>
+                                                    <p className="text-sm font-medium">
+                                                        {batch.remaining}{' '}
+                                                        remaining
+                                                    </p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        Cost ₱
+                                                        {formatMoney(
+                                                            batch.unit_cost,
+                                                        )}{' '}
+                                                        · received{' '}
+                                                        {new Date(
+                                                            batch.occurred_at,
+                                                        ).toLocaleString()}
+                                                    </p>
+                                                </div>
+                                                <Input
+                                                    type="number"
+                                                    step="0.01"
+                                                    min="0"
+                                                    value={batch.unit_price}
+                                                    disabled={
+                                                        form.reprice_batches
+                                                    }
+                                                    aria-label={`Price for batch ${batch.batch_id}`}
+                                                    onChange={(e) =>
+                                                        setBatches((current) =>
+                                                            current.map(
+                                                                (row) =>
+                                                                    row.batch_id ===
+                                                                    batch.batch_id
+                                                                        ? {
+                                                                              ...row,
+                                                                              unit_price:
+                                                                                  Number(
+                                                                                      e
+                                                                                          .target
+                                                                                          .value,
+                                                                                  ),
+                                                                          }
+                                                                        : row,
+                                                            ),
+                                                        )
+                                                    }
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <InputError
+                                        message={errors['batch_prices']?.[0]}
+                                    />
+                                </div>
+                            )}
+
                             <div className="space-y-2">
                                 <Label htmlFor="reorder_level">
                                     Reorder Level
@@ -592,9 +831,7 @@ export default function Index() {
                             </div>
 
                             <div className="space-y-2 sm:col-span-2">
-                                <Label htmlFor="description">
-                                    Description
-                                </Label>
+                                <Label htmlFor="description">Description</Label>
                                 <Textarea
                                     id="description"
                                     rows={3}
@@ -622,8 +859,8 @@ export default function Index() {
                             </Button>
                             <Button type="submit" disabled={saving}>
                                 {editingProduct
-                                    ? "Update Product"
-                                    : "Create Product"}
+                                    ? 'Update Product'
+                                    : 'Create Product'}
                             </Button>
                         </DialogFooter>
                     </form>
@@ -636,8 +873,8 @@ export default function Index() {
 Index.layout = {
     breadcrumbs: [
         {
-            title: "List of Products",
-            href: "/admin/products",
+            title: 'List of Products',
+            href: '/admin/products',
         },
     ],
 };

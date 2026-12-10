@@ -544,7 +544,9 @@ export default function Index() {
                             className="flex justify-between gap-2"
                         >
                             <span className="min-w-0 break-words">
-                                {item.product_name} × {item.quantity}
+                                {item.product_name} — ₱
+                                {formatMoney(Number(item.unit_price))} ×{' '}
+                                {item.quantity}
                             </span>
                             <span className="shrink-0 tabular-nums">
                                 ₱{formatMoney(Number(item.line_total))}

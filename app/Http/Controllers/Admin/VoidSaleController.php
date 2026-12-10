@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\StockLedger;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreVoidSaleRequest;
 use App\Models\Sale;
 use App\Models\SaleItem;
-use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -17,6 +17,8 @@ use Inertia\Response;
 
 class VoidSaleController extends Controller
 {
+    public function __construct(public StockLedger $stockLedger) {}
+
     public function index(): Response
     {
         return inertia('Admin/VoidSales/Index');
@@ -155,7 +157,14 @@ class VoidSaleController extends Controller
             $locked->update(['status' => 'voided']);
 
             foreach ($this->saleItems($locked) as $item) {
-                $this->recordMovement($locked, $item, $user, $item->quantity, "Voided via {$locked->invoice_number}");
+                $this->stockLedger->restore(
+                    $item,
+                    $item->quantity,
+                    $user,
+                    'void_reversal',
+                    $locked->id,
+                    "Voided via {$locked->invoice_number}",
+                );
             }
 
             return $locked->load(['customer', 'cashier', 'items']);
@@ -188,7 +197,12 @@ class VoidSaleController extends Controller
             $locked->update(['status' => 'completed']);
 
             foreach ($this->saleItems($locked) as $item) {
-                $this->recordMovement($locked, $item, $user, -$item->quantity, "Void reversed via {$locked->invoice_number}");
+                $this->stockLedger->reconsume(
+                    $item,
+                    $user,
+                    $locked->id,
+                    "Void reversed via {$locked->invoice_number}",
+                );
             }
 
             return $locked->load(['customer', 'cashier', 'items']);
@@ -205,20 +219,5 @@ class VoidSaleController extends Controller
             ->with('product:id,cost_price')
             ->orderBy('id')
             ->get();
-    }
-
-    private function recordMovement(Sale $sale, SaleItem $item, User $user, int $quantity, string $notes): void
-    {
-        StockMovement::create([
-            'product_id' => $item->product_id,
-            'user_id' => $user->id,
-            'type' => 'void_reversal',
-            'quantity' => $quantity,
-            'unit_cost' => $item->product->cost_price,
-            'reference_type' => 'sale',
-            'reference_id' => $sale->id,
-            'notes' => $notes,
-            'occurred_at' => now(),
-        ]);
     }
 }

@@ -47,6 +47,56 @@ class ReportQueries
     /**
      * @return array<int, array<string, mixed>>
      */
+    public function dailySalesTrend(int $days = 180): array
+    {
+        $end = now()->startOfDay();
+        $start = $end->copy()->subDays($days - 1);
+
+        $sales = DB::table('sales')
+            ->selectRaw('DATE(sold_at) date, COALESCE(SUM(discount_total), 0) discounts, COALESCE(SUM(tax_total), 0) tax, COALESCE(SUM(total), 0) gross, COUNT(*) transactions')
+            ->where('status', 'completed')
+            ->whereDate('sold_at', '>=', $start->toDateString())
+            ->whereDate('sold_at', '<=', $end->toDateString())
+            ->groupByRaw('DATE(sold_at)')
+            ->get()
+            ->keyBy('date');
+
+        $returns = DB::table('return_items')
+            ->join('returns', 'returns.id', '=', 'return_items.return_id')
+            ->selectRaw('DATE(returns.returned_at) date, COALESCE(SUM(return_items.line_refund), 0) refunds, COUNT(DISTINCT returns.id) returns_count')
+            ->whereDate('returns.returned_at', '>=', $start->toDateString())
+            ->whereDate('returns.returned_at', '<=', $end->toDateString())
+            ->groupByRaw('DATE(returns.returned_at)')
+            ->get()
+            ->keyBy('date');
+
+        $trend = [];
+
+        for ($cursor = $start->copy(); $cursor->lte($end); $cursor = $cursor->addDay()) {
+            $date = $cursor->toDateString();
+            $sale = $sales->get($date);
+            $return = $returns->get($date);
+            $gross = (float) ($sale->gross ?? 0);
+            $refunds = (float) ($return->refunds ?? 0);
+
+            $trend[] = [
+                'date' => $date,
+                'gross' => round($gross, 2),
+                'discounts' => round((float) ($sale->discounts ?? 0), 2),
+                'tax' => round((float) ($sale->tax ?? 0), 2),
+                'refunds' => round($refunds, 2),
+                'net' => round($gross - $refunds, 2),
+                'transactions' => (int) ($sale->transactions ?? 0),
+                'returns_count' => (int) ($return->returns_count ?? 0),
+            ];
+        }
+
+        return $trend;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     public function salesByProduct(string $from, string $to, ?int $cashierId): array
     {
         $refunds = DB::table('return_items')
@@ -54,15 +104,22 @@ class ReportQueries
             ->selectRaw('return_items.sale_item_id, SUM(return_items.quantity) returned_qty, SUM(return_items.line_refund) refund')
             ->groupBy('return_items.sale_item_id');
 
+        $costs = DB::table('stock_movements')
+            ->where('type', 'sale')
+            ->whereNotNull('sale_item_id')
+            ->selectRaw('sale_item_id, SUM(ABS(quantity) * unit_cost) cost')
+            ->groupBy('sale_item_id');
+
         return DB::table('sale_items')
             ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
             ->leftJoinSub($refunds, 'ri', 'ri.sale_item_id', '=', 'sale_items.id')
+            ->leftJoinSub($costs, 'c', 'c.sale_item_id', '=', 'sale_items.id')
             ->where('sales.status', 'completed')
             ->when($from !== '', fn ($query) => $query->whereDate('sales.sold_at', '>=', $from))
             ->when($to !== '', fn ($query) => $query->whereDate('sales.sold_at', '<=', $to))
             ->when($cashierId !== null, fn ($query) => $query->where('sales.cashier_id', $cashierId))
-            ->selectRaw('sale_items.product_name, sale_items.sku, SUM(sale_items.quantity) units_sold, COALESCE(SUM(ri.returned_qty), 0) returned_qty, SUM(sale_items.line_total) gross, COALESCE(SUM(ri.refund), 0) refunds')
-            ->groupBy('sale_items.id', 'sale_items.product_name', 'sale_items.sku')
+            ->selectRaw('sale_items.product_name, sale_items.sku, SUM(sale_items.quantity) units_sold, COALESCE(SUM(ri.returned_qty), 0) returned_qty, SUM(sale_items.line_total) gross, COALESCE(SUM(ri.refund), 0) refunds, COALESCE(SUM(c.cost), 0) cost')
+            ->groupBy('sale_items.product_id', 'sale_items.product_name', 'sale_items.sku')
             ->orderByDesc('gross')
             ->get()
             ->map(function ($row) {
@@ -70,6 +127,8 @@ class ReportQueries
                 $returnedQty = (int) $row->returned_qty;
                 $gross = (float) $row->gross;
                 $refunds = (float) $row->refunds;
+                $cost = (float) $row->cost;
+                $net = round($gross - $refunds, 2);
 
                 return [
                     'product' => (string) $row->product_name,
@@ -79,7 +138,9 @@ class ReportQueries
                     'net_units' => $unitsSold - $returnedQty,
                     'gross' => round($gross, 2),
                     'refunds' => round($refunds, 2),
-                    'net' => round($gross - $refunds, 2),
+                    'net' => $net,
+                    'cost' => round($cost, 2),
+                    'margin' => round($net - $cost, 2),
                 ];
             })
             ->all();
@@ -134,9 +195,11 @@ class ReportQueries
      */
     public function inventory(): array
     {
-        $row = DB::table('products as p')
-            ->leftJoin('stock_movements as sm', 'sm.product_id', '=', 'p.id')
-            ->selectRaw('COUNT(DISTINCT p.id) products, COALESCE(SUM(sm.quantity), 0) units, COALESCE(SUM(sm.quantity * p.cost_price), 0) cost_value, COALESCE(SUM(sm.quantity * p.selling_price), 0) selling_value')
+        $row = DB::table('stock_movements as m')
+            ->join('stock_movements as batch', 'batch.id', '=', 'm.batch_id')
+            ->join('products as p', 'p.id', '=', 'm.product_id')
+            ->whereNotNull('m.batch_id')
+            ->selectRaw('COUNT(DISTINCT p.id) products, COALESCE(SUM(m.quantity), 0) units, COALESCE(SUM(m.quantity * batch.unit_cost), 0) cost_value, COALESCE(SUM(m.quantity * p.selling_price), 0) selling_value')
             ->first();
 
         return [
@@ -181,12 +244,17 @@ class ReportQueries
         return DB::table('stock_movements')
             ->leftJoin('products', 'products.id', '=', 'stock_movements.product_id')
             ->leftJoin('users', 'users.id', '=', 'stock_movements.user_id')
+            ->leftJoin('stock_movements as batch', 'batch.id', '=', 'stock_movements.batch_id')
             ->select(
                 'stock_movements.id',
                 'stock_movements.occurred_at',
                 'stock_movements.type',
                 'stock_movements.quantity',
                 'stock_movements.notes',
+                'stock_movements.batch_id',
+                'stock_movements.sale_item_id',
+                'batch.unit_cost as lot_cost',
+                'batch.unit_price as lot_price',
                 'products.name as product_name',
                 'products.sku',
                 'users.first_name',
@@ -207,6 +275,9 @@ class ReportQueries
                 'sku' => (string) ($row->sku ?? ''),
                 'type' => (string) $row->type,
                 'quantity' => (int) $row->quantity,
+                'batch' => $row->batch_id === null ? '' : (string) $row->batch_id,
+                'lot_cost' => $row->lot_cost === null ? '' : (float) $row->lot_cost,
+                'lot_price' => $row->lot_price === null ? '' : (float) $row->lot_price,
                 'user' => trim("{$row->first_name} {$row->last_name}") ?: 'N/A',
                 'notes' => (string) ($row->notes ?? ''),
             ])

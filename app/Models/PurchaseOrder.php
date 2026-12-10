@@ -21,7 +21,7 @@ class PurchaseOrder extends Model
     /**
      * The attributes that should be appended to arrays.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $appends = ['total'];
 
@@ -32,16 +32,25 @@ class PurchaseOrder extends Model
         });
     }
 
+    /**
+     * @return BelongsTo<Supplier, $this>
+     */
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return HasMany<PurchaseOrderItem, $this>
+     */
     public function items(): HasMany
     {
         return $this->hasMany(PurchaseOrderItem::class);

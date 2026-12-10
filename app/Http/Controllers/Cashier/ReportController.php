@@ -93,6 +93,8 @@ class ReportController extends Controller
                     ['key' => 'gross', 'label' => 'Gross'],
                     ['key' => 'refunds', 'label' => 'Refunds'],
                     ['key' => 'net', 'label' => 'Net'],
+                    ['key' => 'cost', 'label' => 'Cost'],
+                    ['key' => 'margin', 'label' => 'Margin'],
                 ],
                 'rows' => $this->queries->salesByProduct($from, $to, $cashierId),
                 'totals' => null,

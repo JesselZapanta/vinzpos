@@ -94,14 +94,18 @@ export default function ReceiptDialog({
                                     </Badge>
                                 </div>
                                 <div className="max-h-52 space-y-2 overflow-y-auto pr-1">
-                                    {receipt.items.map((item) => (
+                                    {receipt.items.map((item, index) => (
                                         <div
-                                            key={item.name}
+                                            key={`${item.name}-${item.unitPrice}-${index}`}
                                             className="flex items-start justify-between gap-3 text-sm"
                                         >
                                             <span className="min-w-0 flex-1 break-words">
                                                 {item.name}
                                                 <span className="ml-1 text-xs text-muted-foreground tabular-nums">
+                                                    ₱
+                                                    {formatMoney(
+                                                        item.unitPrice,
+                                                    )}{' '}
                                                     × {item.quantity}
                                                 </span>
                                             </span>
@@ -260,13 +264,14 @@ export default function ReceiptDialog({
                         <span>Item</span>
                         <span>Amount</span>
                     </div>
-                    {receipt.items.map((item) => (
+                    {receipt.items.map((item, index) => (
                         <div
-                            key={item.name}
+                            key={`${item.name}-${item.unitPrice}-${index}`}
                             className="flex justify-between gap-2"
                         >
                             <span className="min-w-0 break-words">
-                                {item.name} × {item.quantity}
+                                {item.name} — ₱{formatMoney(item.unitPrice)} ×{' '}
+                                {item.quantity}
                             </span>
                             <span className="shrink-0 tabular-nums">
                                 ₱{formatMoney(item.lineTotal)}
