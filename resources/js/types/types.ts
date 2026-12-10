@@ -247,6 +247,7 @@ export type Product = {
     category_id: number;
     category?: Pick<Category, 'id' | 'name'>;
     brand_id: number | null;
+    brand?: Pick<Brand, 'id' | 'name'>;
     description: string;
     photo?: string | null;
     photo_url?: string | null;
@@ -255,6 +256,7 @@ export type Product = {
     selling_price: number;
     reorder_level: number;
     on_hand?: number;
+    has_references?: boolean;
     price_tiers?: PriceTier[];
     status: boolean;
 };

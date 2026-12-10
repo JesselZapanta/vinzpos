@@ -42,30 +42,68 @@ class ProductController extends Controller
 
     public function getdata(Request $request): JsonResponse
     {
-        $search = trim($request->input('search'));
+        $search = trim((string) $request->input('search', ''));
+        $status = $request->input('status');
+        $categoryId = (int) $request->input('category_id');
+        $brandId = (int) $request->input('brand_id');
 
         $categories = Category::where('status', true)->orderBy('name')->get(['id', 'name']);
         $brands = Brand::where('status', true)->orderBy('name')->get(['id', 'name']);
 
         $products = Product::query()
+            ->with(['category:id,name', 'brand:id,name'])
             ->addSelect([
                 'on_hand' => StockMovement::select(DB::raw('COALESCE(SUM(quantity), 0)'))
                     ->whereColumn('stock_movements.product_id', 'products.id'),
+                'has_references' => DB::raw(
+                    '(EXISTS(SELECT 1 FROM sale_items WHERE sale_items.product_id = products.id)'
+                    .' OR EXISTS(SELECT 1 FROM purchase_order_items WHERE purchase_order_items.product_id = products.id)'
+                    .' OR EXISTS(SELECT 1 FROM stock_movements WHERE stock_movements.product_id = products.id)) as has_references',
+                ),
             ])
-            ->withCasts(['on_hand' => 'integer'])
+            ->withCasts([
+                'on_hand' => 'integer',
+                'has_references' => 'boolean',
+            ])
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('sku', 'like', "%{$search}%");
+                        ->orWhere('sku', 'like', "%{$search}%")
+                        ->orWhere('barcode', 'like', "%{$search}%");
                 });
             })
+            ->when(
+                $status !== null && $status !== '',
+                fn ($query) => $query->where(
+                    'status',
+                    filter_var($status, FILTER_VALIDATE_BOOLEAN),
+                ),
+            )
+            ->when($categoryId > 0, fn ($query) => $query->where('category_id', $categoryId))
+            ->when($brandId > 0, fn ($query) => $query->where('brand_id', $brandId))
             ->orderBy('id', 'desc')
             ->paginate(10);
+
+        $lowStock = Product::query()
+            ->where('status', true)
+            ->where('reorder_level', '>', 0)
+            ->whereRaw(
+                '(SELECT COALESCE(SUM(quantity), 0) FROM stock_movements WHERE stock_movements.product_id = products.id) <= products.reorder_level',
+            )
+            ->count();
+
+        $stats = [
+            'total' => Product::count(),
+            'active' => Product::where('status', true)->count(),
+            'inactive' => Product::where('status', false)->count(),
+            'low_stock' => $lowStock,
+        ];
 
         return response()->json([
             'products' => $products,
             'categories' => $categories,
             'brands' => $brands,
+            'stats' => $stats,
         ]);
     }
 

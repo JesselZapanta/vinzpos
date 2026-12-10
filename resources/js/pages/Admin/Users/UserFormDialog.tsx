@@ -156,7 +156,7 @@ export default function UserFormDialog({
                             </p>
                         </div>
 
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-start">
                             <div className="grid gap-2">
                                 <Label htmlFor="first_name">
                                     First name{' '}
@@ -248,7 +248,7 @@ export default function UserFormDialog({
                             </p>
                         </div>
 
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-start">
                             <div className="grid gap-2">
                                 <Label htmlFor="email">
                                     Email address{' '}
