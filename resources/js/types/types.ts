@@ -198,6 +198,8 @@ export type Category = {
     name: string;
     description: string | null;
     status: boolean;
+    products_count?: number;
+    created_at?: string;
 };
 
 export type Brand = {

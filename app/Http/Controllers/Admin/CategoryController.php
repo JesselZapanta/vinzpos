@@ -18,21 +18,37 @@ class CategoryController extends Controller
 
     public function getdata(Request $request)
     {
-        $search = trim($request->input('search'));
-
+        $search = trim((string) $request->input('search', ''));
+        $status = $request->input('status');
 
         $categories = Category::query()
+            ->withCount('products')
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
                         ->orWhere('description', 'like', "%{$search}%");
                 });
             })
+            ->when(
+                $status !== null && $status !== '',
+                fn ($query) => $query->where(
+                    'status',
+                    filter_var($status, FILTER_VALIDATE_BOOLEAN),
+                ),
+            )
             ->orderBy('id', 'desc')
             ->paginate(10);
 
+        $stats = [
+            'total' => Category::count(),
+            'active' => Category::where('status', true)->count(),
+            'inactive' => Category::where('status', false)->count(),
+            'products' => (int) DB::table('products')->count(),
+        ];
+
         return response()->json([
             'categories' => $categories,
+            'stats' => $stats,
         ]);
     }
 
@@ -65,7 +81,7 @@ class CategoryController extends Controller
     {
         $category = Category::findOrFail($id);
 
-        if(DB::table('products')->where('category_id', $category->id)->exists()) {
+        if (DB::table('products')->where('category_id', $category->id)->exists()) {
             return response()->json([
                 'message' => 'Cannot delete category. There are products associated with this category.',
             ], 400);

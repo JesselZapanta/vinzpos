@@ -1,425 +1,251 @@
-import { Head } from "@inertiajs/react";
-import type { FormEvent } from "react";
-import { useEffect, useState } from "react";
-import axios from "axios";
-import { toast } from "sonner";
+import { Head } from '@inertiajs/react';
+import axios from 'axios';
+import { CircleCheck, CircleSlash, Package, Plus, Tags } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import InputError from "@/components/input-error";
-import { Spinner } from "@/components/ui/spinner";
-import {
-    Table,
-    TableBody,
-    TableCaption,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { categories as adminCategories } from '@/routes/admin';
+import type { Category } from '@/types/types';
 
-import {
-    Popover,
-    PopoverClose,
-    PopoverContent,
-    PopoverDescription,
-    PopoverHeader,
-    PopoverTitle,
-    PopoverTrigger,
-} from "@/components/ui/popover";
+import CategoryFormDialog from './CategoryFormDialog';
+import CategoryTable, { type StatusFilter } from './CategoryTable';
 
-import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
-import { Category } from "@/types/types";
-
-const emptyForm = {
-    name: "",
-    description: "",
-    status: "1",
+type CategoryStats = {
+    total: number;
+    active: number;
+    inactive: number;
+    products: number;
 };
 
-const statuses = [
-    { value: "1", label: "Active" },
-    { value: "0", label: "Inactive" },
-];
+const emptyStats: CategoryStats = {
+    total: 0,
+    active: 0,
+    inactive: 0,
+    products: 0,
+};
 
 export default function Index() {
     const [categories, setCategories] = useState<Category[]>([]);
+    const [stats, setStats] = useState<CategoryStats>(emptyStats);
     const [loading, setLoading] = useState(true);
-    const [search, setSearch] = useState("");
+    const [search, setSearch] = useState('');
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
     const [page, setPage] = useState(1);
     const [lastPage, setLastPage] = useState(1);
     const [total, setTotal] = useState(0);
+    const [from, setFrom] = useState<number | null>(null);
+    const [to, setTo] = useState<number | null>(null);
 
-    const [open, setOpen] = useState(false);
+    const [formOpen, setFormOpen] = useState(false);
     const [editingCategory, setEditingCategory] = useState<Category | null>(
         null,
     );
-    const [form, setForm] = useState(emptyForm);
-    const [errors, setErrors] = useState<Record<string, string[]>>({});
-    const [saving, setSaving] = useState(false);
-    const [deletingId, setDeletingId] = useState<number | null>(null);
 
-    const getcategory = async (pageNumber = 1, term = search) => {
-        setLoading(true);
+    const fetchCategories = useCallback(
+        async (pageNumber = 1) => {
+            setLoading(true);
 
-        try {
-            const res = await axios.get("/admin/categories/getdata", {
-                params: { page: pageNumber, search: term || undefined },
-            });
-            setCategories(res.data.categories.data);
-            setPage(res.data.categories.current_page);
-            setLastPage(res.data.categories.last_page);
-            setTotal(res.data.categories.total);
-        } catch (error) {
-            console.error("Error fetching categories:", error);
-        } finally {
-            setLoading(false);
-        }
-    };
+            try {
+                const response = await axios.get('/admin/categories/getdata', {
+                    params: {
+                        page: pageNumber,
+                        search: search || undefined,
+                        status:
+                            statusFilter === 'all'
+                                ? undefined
+                                : statusFilter === 'active'
+                                  ? '1'
+                                  : '0',
+                    },
+                });
+
+                setStats(response.data.stats ?? emptyStats);
+                setCategories(response.data.categories.data);
+                setPage(response.data.categories.current_page);
+                setLastPage(response.data.categories.last_page);
+                setTotal(response.data.categories.total);
+                setFrom(response.data.categories.from ?? null);
+                setTo(response.data.categories.to ?? null);
+            } catch (error: any) {
+                toast.error(
+                    error.response?.data?.message ??
+                        'Failed to load categories. Please try again.',
+                );
+            } finally {
+                setLoading(false);
+            }
+        },
+        [search, statusFilter],
+    );
 
     useEffect(() => {
-        const timeout = setTimeout(() => getcategory(1, search), 300);
+        const timer = setTimeout(() => {
+            void fetchCategories(1);
+        }, 300);
 
-        return () => clearTimeout(timeout);
-    }, [search]);
+        return () => clearTimeout(timer);
+    }, [fetchCategories]);
 
     const openCreate = () => {
         setEditingCategory(null);
-        setForm(emptyForm);
-        setErrors({});
-        setOpen(true);
+        setFormOpen(true);
     };
 
     const openEdit = (category: Category) => {
         setEditingCategory(category);
-        setForm({
-            name: category.name ?? "",
-            description: category.description ?? "",
-            status: category.status ? "1" : "0",
-        });
-        setErrors({});
-        setOpen(true);
+        setFormOpen(true);
     };
 
-    const handleSubmit = async (e: FormEvent) => {
-        e.preventDefault();
-        setErrors({});
-        setSaving(true);
-
-        try {
-            let res;
-
-            if (editingCategory) {
-                res = await axios.put(
-                    `/admin/categories/${editingCategory.id}`,
-                    form,
-                );
-            } else {
-                res = await axios.post("/admin/categories", form);
-            }
-
-            toast.success(res.data.message);
-            setOpen(false);
-            await getcategory(editingCategory ? page : 1, search);
-        } catch (error: any) {
-            setErrors(error.response?.data?.errors ?? {});
-        } finally {
-            setSaving(false);
-        }
+    const handleSaved = () => {
+        void fetchCategories(editingCategory ? page : 1);
     };
 
-    const handleDelete = async (category: Category) => {
-        setDeletingId(category.id);
-
-        try {
-            const res = await axios.delete(`/admin/categories/${category.id}`);
-            toast.success(res.data.message);
-            await getcategory(
-                categories.length === 1 && page > 1 ? page - 1 : page,
-                search,
-            );
-        } catch (error: any) {
-            toast.error(
-                error.response?.data?.message ?? "Failed to delete category.",
-            );
-        } finally {
-            setDeletingId(null);
-        }
+    const handleDeleted = () => {
+        void fetchCategories(
+            categories.length === 1 && page > 1 ? page - 1 : page,
+        );
     };
+
+    const clearFilters = () => {
+        setSearch('');
+        setStatusFilter('all');
+    };
+
+    const statCards = [
+        {
+            label: 'Total categories',
+            value: stats.total,
+            icon: Tags,
+            tone: 'bg-[#FFF4C2] text-[#0B1220] dark:bg-[#FFD400]/15 dark:text-[#FFD400]',
+        },
+        {
+            label: 'Active',
+            value: stats.active,
+            icon: CircleCheck,
+            tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300',
+        },
+        {
+            label: 'Inactive',
+            value: stats.inactive,
+            icon: CircleSlash,
+            tone: 'bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-slate-400',
+        },
+        {
+            label: 'Products',
+            value: stats.products,
+            icon: Package,
+            tone: 'bg-[#EDF3FF] text-[#0B4EA2] dark:bg-[#93C5FD]/10 dark:text-[#93C5FD]',
+        },
+    ];
 
     return (
         <>
             <Head title="Categories">
                 <meta name="robots" content="noindex, nofollow" />
             </Head>
-            <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
-                <div className="p-4 rounded-md border border-sidebar-border/70 dark:border-sidebar-border flex items-center justify-between gap-4">
-                    <Input
-                        type="search"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search category name..."
-                        className="max-w-xs"
-                        aria-label="Search categories"
-                    />
-                    <Button variant="default" onClick={openCreate}>
-                        Add New
-                    </Button>
-                </div>
-                <div className="p-4 rounded-md border border-sidebar-border/70 dark:border-sidebar-border">
-                    <Table>
-                        <TableCaption>List of Categories</TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead className="w-[100px]">ID</TableHead>
-                                <TableHead>Name</TableHead>
-                                <TableHead>Description</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead className="text-right">
-                                    Actions
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {loading ? (
-                                <TableRow>
-                                    <TableCell
-                                        colSpan={5}
-                                        className="text-center"
-                                    >
-                                        <div className="flex justify-center">
-                                            <Spinner />
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            ) : categories.length > 0 ? (
-                                categories.map((category) => (
-                                    <TableRow key={category?.id}>
-                                        <TableCell className="font-medium">
-                                            {category?.id}
-                                        </TableCell>
-                                        <TableCell>
-                                            {category?.name}
-                                        </TableCell>
-                                        <TableCell>
-                                            {category?.description || "N/A"}
-                                        </TableCell>
-                                        <TableCell>
-                                            {category?.status ? <Badge>Active</Badge> : <Badge variant="outline">Inactive</Badge>}
-                                        </TableCell>
-                                        <TableCell className="text-right gap-2 flex justify-end">
-                                            <Button
-                                                variant="secondary"
-                                                onClick={() =>
-                                                    openEdit(category)
-                                                }
-                                            >
-                                                Edit
-                                            </Button>
-                                            <Popover>
-                                                <PopoverTrigger asChild>
-                                                    <Button
-                                                        variant="destructive"
-                                                        disabled={
-                                                            deletingId ===
-                                                            category.id
-                                                        }
-                                                    >
-                                                        Delete
-                                                    </Button>
-                                                </PopoverTrigger>
-                                                <PopoverContent
-                                                    align="end"
-                                                    className="w-64"
-                                                >
-                                                    <PopoverHeader>
-                                                        <PopoverTitle>
-                                                            Delete category?
-                                                        </PopoverTitle>
-                                                        <PopoverDescription>
-                                                            {
-                                                                category.name
-                                                            }{" "}
-                                                            will be permanently
-                                                            removed.
-                                                        </PopoverDescription>
-                                                    </PopoverHeader>
-                                                    <div className="mt-4 flex justify-end gap-2">
-                                                        <PopoverClose asChild>
-                                                            <Button
-                                                                variant="secondary"
-                                                                size="sm"
-                                                            >
-                                                                Cancel
-                                                            </Button>
-                                                        </PopoverClose>
-                                                        <PopoverClose asChild>
-                                                            <Button
-                                                                variant="destructive"
-                                                                size="sm"
-                                                                disabled={
-                                                                    deletingId ===
-                                                                    category.id
-                                                                }
-                                                                onClick={() =>
-                                                                    handleDelete(
-                                                                        category,
-                                                                    )
-                                                                }
-                                                            >
-                                                                Yes
-                                                            </Button>
-                                                        </PopoverClose>
-                                                    </div>
-                                                </PopoverContent>
-                                            </Popover>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            ) : (
-                                <TableRow>
-                                    <TableCell
-                                        colSpan={5}
-                                        className="text-center"
-                                    >
-                                        No Categories Found
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
 
-                    <div className="mt-4 flex items-center justify-between">
-                        <p className="text-sm text-muted-foreground">
-                            Page {page} of {lastPage} · {total} categories
-                        </p>
-                        <div className="flex gap-2">
-                            <Button
-                                variant="outline"
-                                disabled={page <= 1 || loading}
-                                onClick={() => getcategory(page - 1, search)}
-                            >
-                                Previous
-                            </Button>
-                            <Button
-                                variant="outline"
-                                disabled={page >= lastPage || loading}
-                                onClick={() => getcategory(page + 1, search)}
-                            >
-                                Next
-                            </Button>
+            <div className="flex flex-1 flex-col gap-5 p-4 sm:p-5 lg:p-6">
+                <section className="relative overflow-hidden rounded-2xl border border-black/5 bg-linear-to-br from-[#FFFDF5] via-white to-[#F7FAFF] shadow-sm dark:border-white/5 dark:bg-card dark:bg-none">
+                    <div
+                        className="pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full bg-[#FFD400]/20"
+                        aria-hidden="true"
+                    />
+                    <div
+                        className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-[#0B4EA2]/10 dark:bg-[#93C5FD]/10"
+                        aria-hidden="true"
+                    />
+
+                    <div className="relative flex flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
+                        <div className="max-w-xl">
+                            <p className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.18em] text-[#0B4EA2] uppercase dark:text-[#93C5FD]">
+                                <span
+                                    className="h-1.5 w-1.5 rounded-full bg-[#FFD400]"
+                                    aria-hidden="true"
+                                />
+                                Catalog
+                            </p>
+                            <h1 className="mt-3 text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">
+                                Product categories
+                            </h1>
+                            <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                                Organize products into groups that keep the
+                                catalog and reports easy to scan.
+                            </p>
                         </div>
+
+                        <Button
+                            onClick={openCreate}
+                            className="h-10 rounded-lg"
+                        >
+                            <Plus className="mr-2 h-4 w-4" />
+                            Add category
+                        </Button>
                     </div>
-                </div>
+
+                    <dl className="relative grid grid-cols-2 gap-px border-t border-black/5 bg-border sm:grid-cols-4 dark:border-white/5">
+                        {statCards.map((stat) => {
+                            const Icon = stat.icon;
+
+                            return (
+                                <div
+                                    key={stat.label}
+                                    className="flex items-center gap-3 bg-card p-4 sm:p-5"
+                                >
+                                    <span
+                                        className={cn(
+                                            'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
+                                            stat.tone,
+                                        )}
+                                    >
+                                        <Icon
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </span>
+                                    <div>
+                                        <dt className="text-[10px] font-medium tracking-[0.14em] text-slate-500 uppercase dark:text-slate-400">
+                                            {stat.label}
+                                        </dt>
+                                        <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+                                            {stat.value}
+                                        </dd>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </dl>
+                </section>
+
+                <CategoryTable
+                    categories={categories}
+                    loading={loading}
+                    search={search}
+                    statusFilter={statusFilter}
+                    page={page}
+                    lastPage={lastPage}
+                    total={total}
+                    from={from}
+                    to={to}
+                    onSearchChange={setSearch}
+                    onStatusFilterChange={setStatusFilter}
+                    onClearFilters={clearFilters}
+                    onPageChange={(pageNumber) =>
+                        void fetchCategories(pageNumber)
+                    }
+                    onEdit={openEdit}
+                    onDeleted={handleDeleted}
+                />
             </div>
 
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-                    <DialogHeader>
-                        <DialogTitle>
-                            {editingCategory ? "Edit Category" : "Add Category"}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {editingCategory
-                                ? "Update the category's details below."
-                                : "Fill in the details to create a new category."}
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="name">Category Name</Label>
-                            <Input
-                                id="name"
-                                value={form.name}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        name: e.target.value,
-                                    })
-                                }
-                                placeholder="Enter category name"
-                            />
-                            <InputError message={errors.name?.[0]} />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="description">Category Description</Label>
-                            <Textarea
-                                id="description"
-                                rows={3}
-                                value={form.description}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        description: e.target.value,
-                                    })
-                                }
-                                placeholder="Enter category description"
-                            />
-                            <InputError message={errors.description?.[0]} />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="status">Status</Label>
-                            <Select
-                                value={form.status}
-                                onValueChange={(value) =>
-                                    setForm({ ...form, status: value })
-                                }
-                            >
-                                <SelectTrigger id="status" className="w-full">
-                                    <SelectValue placeholder="Select category status" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {statuses.map((status) => (
-                                        <SelectItem
-                                            key={status.value}
-                                            value={status.value}
-                                        >
-                                            {status.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <InputError message={errors.status?.[0]} />
-                        </div>
-
-                        <DialogFooter>
-                            <Button
-                                type="button"
-                                variant="secondary"
-                                onClick={() => setOpen(false)}
-                                disabled={saving}
-                            >
-                                Cancel
-                            </Button>
-                            <Button type="submit" disabled={saving}>
-                                {editingCategory
-                                    ? "Update Category"
-                                    : "Create Category"}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <CategoryFormDialog
+                open={formOpen}
+                onOpenChange={setFormOpen}
+                editingCategory={editingCategory}
+                onSaved={handleSaved}
+            />
         </>
     );
 }
@@ -427,8 +253,8 @@ export default function Index() {
 Index.layout = {
     breadcrumbs: [
         {
-            title: "List of Categories",
-            href: "/admin/categories",
+            title: 'Categories',
+            href: adminCategories(),
         },
     ],
 };
