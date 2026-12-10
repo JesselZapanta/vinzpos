@@ -282,7 +282,11 @@ test('admin can search returns and view their details', function () {
     $this->getJson(route('admin.returns.getdata'))
         ->assertOk()
         ->assertJsonPath('returns.total', 2)
-        ->assertJsonCount(2, 'returns.data');
+        ->assertJsonCount(2, 'returns.data')
+        ->assertJsonPath('stats.total', 2)
+        ->assertJsonPath('stats.refunded', 1000)
+        ->assertJsonPath('stats.items', 2)
+        ->assertJsonPath('stats.this_month', 2);
 
     $this->getJson(route('admin.returns.getdata', ['search' => $sale->invoice_number]))
         ->assertOk()

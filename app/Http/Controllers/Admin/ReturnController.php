@@ -48,7 +48,17 @@ class ReturnController extends Controller
             ->orderBy('id', 'desc')
             ->paginate(10);
 
-        return response()->json(['returns' => $returns]);
+        $stats = [
+            'total' => SaleReturn::count(),
+            'refunded' => (float) SaleReturn::sum('total_refund'),
+            'items' => (int) ReturnItem::sum('quantity'),
+            'this_month' => SaleReturn::where('returned_at', '>=', now()->startOfMonth())->count(),
+        ];
+
+        return response()->json([
+            'returns' => $returns,
+            'stats' => $stats,
+        ]);
     }
 
     public function sales(): JsonResponse
