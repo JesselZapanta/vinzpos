@@ -112,14 +112,22 @@ test('admin getdata filters sales by search, status, date and cashier', function
     $this->getJson(route('admin.sales-history.getdata'))
         ->assertOk()
         ->assertJsonPath('sales.total', 3)
-        ->assertJsonCount(3, 'sales.data');
+        ->assertJsonCount(3, 'sales.data')
+        ->assertJsonPath('stats.total', 3)
+        ->assertJsonPath('stats.completed', 2)
+        ->assertJsonPath('stats.voided', 1)
+        ->assertJsonPath('stats.revenue', 400);
 
     $this->getJson(route('admin.sales-history.getdata', [
         'search' => 'INV-20261202',
     ]))
         ->assertOk()
         ->assertJsonPath('sales.total', 1)
-        ->assertJsonPath('sales.data.0.invoice_number', 'INV-20261202-0002');
+        ->assertJsonPath('sales.data.0.invoice_number', 'INV-20261202-0002')
+        ->assertJsonPath('stats.total', 1)
+        ->assertJsonPath('stats.completed', 0)
+        ->assertJsonPath('stats.voided', 1)
+        ->assertJsonPath('stats.revenue', 0);
 
     $this->getJson(route('admin.sales-history.getdata', [
         'status' => 'voided',
@@ -132,7 +140,11 @@ test('admin getdata filters sales by search, status, date and cashier', function
         'date_to' => '2026-12-03',
     ]))
         ->assertOk()
-        ->assertJsonPath('sales.total', 2);
+        ->assertJsonPath('sales.total', 2)
+        ->assertJsonPath('stats.total', 2)
+        ->assertJsonPath('stats.completed', 1)
+        ->assertJsonPath('stats.voided', 1)
+        ->assertJsonPath('stats.revenue', 200);
 
     $this->getJson(route('admin.sales-history.getdata', [
         'cashier_id' => $second->id,

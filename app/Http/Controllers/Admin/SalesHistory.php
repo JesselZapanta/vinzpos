@@ -30,12 +30,7 @@ class SalesHistory extends Controller
 
         $search = trim((string) ($filters['search'] ?? ''));
 
-        $sales = Sale::query()
-            ->with([
-                'cashier:id,first_name,last_name',
-                'customer:id,first_name,last_name,tin',
-            ])
-            ->withCount('items')
+        $base = Sale::query()
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('invoice_number', 'like', "%{$search}%")
@@ -61,7 +56,21 @@ class SalesHistory extends Controller
             })
             ->when($filters['cashier_id'] ?? null, function ($query, int $cashierId) {
                 $query->where('cashier_id', $cashierId);
-            })
+            });
+
+        $stats = [
+            'total' => (clone $base)->count(),
+            'completed' => (clone $base)->where('status', 'completed')->count(),
+            'voided' => (clone $base)->where('status', 'voided')->count(),
+            'revenue' => (float) (clone $base)->where('status', 'completed')->sum('total'),
+        ];
+
+        $sales = (clone $base)
+            ->with([
+                'cashier:id,first_name,last_name',
+                'customer:id,first_name,last_name,tin',
+            ])
+            ->withCount('items')
             ->orderByDesc('sold_at')
             ->orderByDesc('id')
             ->paginate(10);
@@ -76,6 +85,7 @@ class SalesHistory extends Controller
         return response()->json([
             'sales' => $sales,
             'cashiers' => $cashiers,
+            'stats' => $stats,
         ]);
     }
 
