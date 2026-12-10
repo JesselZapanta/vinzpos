@@ -209,6 +209,8 @@ export type Brand = {
     photo?: string | null;
     photo_url?: string | null;
     status: boolean;
+    products_count?: number;
+    created_at?: string;
 };
 
 export type StoreSetting = {

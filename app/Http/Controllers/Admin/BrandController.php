@@ -24,20 +24,37 @@ class BrandController extends Controller
 
     public function getdata(Request $request): JsonResponse
     {
-        $search = trim($request->input('search'));
+        $search = trim((string) $request->input('search', ''));
+        $status = $request->input('status');
 
         $brands = Brand::query()
+            ->withCount('products')
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
                         ->orWhere('description', 'like', "%{$search}%");
                 });
             })
+            ->when(
+                $status !== null && $status !== '',
+                fn ($query) => $query->where(
+                    'status',
+                    filter_var($status, FILTER_VALIDATE_BOOLEAN),
+                ),
+            )
             ->orderBy('id', 'desc')
             ->paginate(10);
 
+        $stats = [
+            'total' => Brand::count(),
+            'active' => Brand::where('status', true)->count(),
+            'inactive' => Brand::where('status', false)->count(),
+            'products' => (int) DB::table('products')->whereNotNull('brand_id')->count(),
+        ];
+
         return response()->json([
             'brands' => $brands,
+            'stats' => $stats,
         ]);
     }
 
