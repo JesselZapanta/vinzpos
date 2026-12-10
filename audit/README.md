@@ -2,121 +2,122 @@
 
 | # | Audit File | Date | Task |
 |---|-----------|------|------|
-| 1 | 20261210-111839-suppliers-module-refresh.md | 2026-12-10 11:18:39 | Refresh admin Suppliers module with table and form components |
-| 2 | 20261210-105616-form-error-alignment.md | 2026-12-10 10:56:16 | Keep form inputs aligned when validation errors appear |
-| 3 | 20261210-104543-products-module-refresh.md | 2026-12-10 10:45:43 | Refresh admin Products module with table and form components |
-| 4 | 20261210-095852-brands-module-refresh.md | 2026-12-10 09:58:52 | Refresh admin Brands module with table and form components |
-| 5 | 20261210-093339-categories-module-refresh.md | 2026-12-10 09:33:39 | Refresh admin Categories module with table and form components |
-| 6 | 20261205-202311-vinz-itech-modern-bento-landing.md | 2026-12-05 20:23:11 | Modern bento Vinz-ITech landing redesign |
-| 7 | 20261205-201815-vinz-itech-bold-editorial-landing.md | 2026-12-05 20:18:15 | Bold editorial Vinz-ITech landing redesign |
-| 8 | 20261205-201251-vinz-itech-minimal-landing-redesign.md | 2026-12-05 20:12:51 | Minimal modern Vinz-ITech landing redesign |
-| 9 | 20261205-200658-vinz-itech-landing-redesign.md | 2026-12-05 20:06:59 | Redesign store-specific Vinz-ITech landing page |
-| 10 | 20261205-193040-vinz-itech-landing-page.md | 2026-12-05 19:30:40 | Design Vinz-ITech landing page |
-| 11 | 20261204-223713-webp-image-conversion.md | 2026-12-04 22:37:13 | Convert product and brand uploads to WebP |
-| 12 | 20261204-213654-brand-photo.md | 2026-12-04 21:36:54 | Add brand photo upload and thumbnails |
-| 13 | 20261204-212057-product-name-full-width.md | 2026-12-04 21:20:57 | Make product name field full width |
-| 14 | 20261204-204258-product-photo.md | 2026-12-04 20:42:58 | Add product photo upload and display |
-| 15 | 20261203-203748-po-receive-price-confirmation.md | 2026-12-03 20:37:48 | Require selling-price confirmation on PO receive |
-| 16 | 20261203-200308-per-batch-price-editing.md | 2026-12-03 20:03:08 | Add per-batch selling price editing |
-| 17 | 20261203-194259-pos-card-price-tiers.md | 2026-12-03 19:42:59 | Show per-batch price tiers on POS cards |
-| 18 | 20261203-191729-reprice-unsold-stock.md | 2026-12-03 19:17:30 | Reprice unsold stock when editing a product |
-| 19 | 20261203-154336-mixed-price-fifo-batches.md | 2026-12-03 15:43:36 | Add mixed FIFO selling prices and per-item receipt prices |
-| 20 | 20261203-143647-fifo-batch-implementation.md | 2026-12-03 14:36:47 | Implement and verify FIFO/batch costing |
-| 21 | 20261203-140450-commit-push-reports-and-plan.md | 2026-12-03 14:04:50 | Commit and push Reports module and FIFO plan |
-| 22 | 20261203-140303-fifo-batch-plan-document.md | 2026-12-03 14:03:03 | Write FIFO/batch implementation plan |
-| 23 | 20261203-110924-reports-dashboard-module.md | 2026-12-03 11:09:24 | Implement admin and cashier reports and dashboards |
-| 24 | 20261203-104115-commit-push-void-sales.md | 2026-12-03 10:41:15 | Commit and push Void Sales module |
-| 25 | 20261203-103608-void-sales-module-review.md | 2026-12-03 10:36:08 | Review Void Sales module |
-| 26 | 20261203-100533-void-sales-actions-dropdown.md | 2026-12-03 10:05:33 | Use dropdown menu for Void Sales actions |
-| 27 | 20261203-095002-void-sales-reverse-action.md | 2026-12-03 09:50:02 | Voided-only list and Reverse action in VoidSaleController |
-| 28 | 20261203-092510-void-sales-list-all-sales.md | 2026-12-03 09:25:10 | Show all sales on the Void Sales page |
-| 29 | 20261203-091710-admin-void-sales-module.md | 2026-12-03 09:17:10 | Implement admin Void Sales module |
-| 30 | 20261203-085633-commit-sales-history-and-returns.md | 2026-12-03 08:56:33 | Commit Sales History and Returns & Refunds work |
-| 31 | 20261202-223435-admin-cashier-returns-review.md | 2026-12-02 22:34:35 | Review admin and cashier Returns modules |
-| 32 | 20261202-214808-cashier-returns-module.md | 2026-12-02 21:48:08 | Add cashier Returns & Refunds module |
-| 33 | 20261202-213106-returns-sales-endpoint-and-spec-cleanup.md | 2026-12-02 21:31:06 | Move sale options out of getdata and clean up spec |
-| 34 | 20261202-211924-returns-module-review.md | 2026-12-02 21:19:24 | Review Returns module end to end |
-| 35 | 20261202-210308-returns-price-column.md | 2026-12-02 21:03:08 | Add price column to returnable items |
-| 36 | 20261202-205335-returns-sale-detail-card.md | 2026-12-02 20:53:35 | Card layout for Returns sale details |
-| 37 | 20261202-204638-remove-refund-reference-from-returns.md | 2026-12-02 20:46:38 | Remove refund reference from Returns module |
-| 38 | 20261202-201838-returns-single-column-sale-select.md | 2026-12-02 20:18:38 | Single-column Returns dialogs with PO-style sale select |
-| 39 | 20261202-200958-remove-refund-method-and-two-column-return-dialog.md | 2026-12-02 20:09:58 | Remove refund method and make Returns dialogs two columns |
-| 40 | 20261202-200202-align-returns-with-products-conventions.md | 2026-12-02 20:02:02 | Align Returns page and code with Products conventions |
-| 41 | 20261202-195419-admin-returns-refunds-module.md | 2026-12-02 19:54:19 | Implement admin Returns & Refunds module |
-| 42 | 20261202-154453-sales-history-items-left-only.md | 2026-12-02 15:44:53 | Keep only sale items on left of detail dialog |
-| 43 | 20261202-153339-sales-history-pos-style-dialog.md | 2026-12-02 15:33:39 | Match Sales History dialog to POS design |
-| 44 | 20261202-151931-sales-history-dialog-scrollbar-gutter.md | 2026-12-02 15:19:31 | Keep Amount column clear of dialog scrollbar |
-| 45 | 20261202-150840-sales-history-dialog-two-columns.md | 2026-12-02 15:08:40 | Make Sales History detail dialog two columns |
-| 46 | 20261202-145658-sales-history-module.md | 2026-12-02 14:56:58 | Implement Sales History module for admin and cashier |
-| 47 | 20261202-142922-pos-module-recheck-3.md | 2026-12-02 14:29:22 | Re-check POS module after invoice backfill |
-| 48 | 20261202-142517-pos-invoice-backfill.md | 2026-12-02 14:25:17 | Backfill old POS invoice numbers |
-| 49 | 20261202-141730-pos-daily-invoice-format.md | 2026-12-02 14:17:30 | Use daily invoice numbers INV-YYYYMMDD-#### |
-| 50 | 20261202-140511-pos-module-recheck-2.md | 2026-12-02 14:05:11 | Re-check POS module after toast message change |
-| 51 | 20261202-140054-pos-stock-toast-message.md | 2026-12-02 14:00:54 | Change POS stock toast message |
-| 52 | 20261202-134820-pos-module-recheck.md | 2026-12-02 13:48:20 | Re-check POS module after latest changes |
-| 53 | 20261202-134144-pos-unit-and-editable-quantity.md | 2026-12-02 13:41:44 | Show product unit and allow typed cart quantity |
-| 54 | 20261202-132835-pos-receipt-remove-payment-method.md | 2026-12-02 13:28:35 | Remove payment method from POS receipt |
-| 55 | 20261202-132252-pos-receipt-field-labels.md | 2026-12-02 13:22:52 | Add field labels to POS receipt |
-| 56 | 20261202-130805-pos-module-review.md | 2026-12-02 13:08:05 | Review POS module against specs and check for errors |
-| 57 | 20261202-130002-pos-receipt-width-57mm.md | 2026-12-02 13:00:02 | Fix printed receipt width to 57 mm |
-| 58 | 20261202-125024-pos-backend-stock-limit.md | 2026-12-02 12:50:24 | Enforce stock limit in POS checkout backend |
-| 59 | 20261202-115925-pos-cart-stock-limit.md | 2026-12-02 11:59:25 | Enforce inventory limit when adding to POS cart |
-| 60 | 20261202-112354-pos-cashier-vat-rule.md | 2026-12-02 11:23:54 | Add cashier to receipt and apply store-driven VAT rule |
-| 61 | 20261202-105252-pos-receipt-store-details.md | 2026-12-02 10:52:52 | Use store settings details on printed receipt |
-| 62 | 20261202-104348-fix-store-prices-include-tax-checkbox.md | 2026-12-02 10:43:48 | Fix "Prices include tax" checkbox not persisting in store settings |
-| 63 | 20261202-101540-pos-checkout-backend.md | 2026-12-02 10:15:40 | Implement POS checkout backend |
-| 64 | 20261202-094355-pos-component-split.md | 2026-12-02 09:43:55 | Split POS page into local components |
-| 65 | 20261202-093523-pos-dialog-two-column-print-receipt.md | 2026-12-02 09:35:23 | Widen checkout dialog and move receipt styling to print only |
-| 66 | 20261202-092541-pos-receipt-dialog.md | 2026-12-02 09:25:41 | Add receipt confirmation dialog to POS checkout |
-| 67 | 20261202-090821-pos-remove-page-header.md | 2026-12-02 09:08:21 | Remove POS page header bar |
-| 68 | 20261202-090028-pos-restore-vh-medium-screens.md | 2026-12-02 09:00:28 | Restore 100vh workspace on medium and large screens |
-| 69 | 20261201-205653-pos-mobile-scroll-pointer.md | 2026-12-01 20:56:53 | Fix mobile POS scrolling and gate 100vh to fine pointers |
-| 70 | 20261201-162257-pos-100vh-large-screens-only.md | 2026-12-01 16:22:57 | Limit POS 100vh workspace to large screens |
-| 71 | 20261201-155505-pos-full-height-product-image.md | 2026-12-01 15:55:05 | Make POS product image placeholder full height |
-| 72 | 20261201-153402-pos-product-thumbnail-placeholder.md | 2026-12-01 15:34:02 | Add product image placeholder to POS cards |
-| 73 | 20261201-152347-pos-remove-payment-method-toasts-top-right.md | 2026-12-01 15:23:47 | Remove POS payment method and move toasts to top-right |
-| 74 | 20261201-151125-pos-full-height-redesign.md | 2026-12-01 15:11:25 | Redesign POS as a full-height slate workspace |
-| 75 | 20261201-142151-pos-customer-three-fields.md | 2026-12-01 14:21:51 | Match POS customer inputs to customers table |
-| 76 | 20261201-111013-pos-customer-inputs.md | 2026-12-01 11:10:13 | Add customer information inputs to POS |
-| 77 | 20261201-110139-pos-cart-customer.md | 2026-12-01 11:01:39 | Enlarge POS cart and show walk-in customer information |
-| 78 | 20261201-105707-pos-cart-toasts.md | 2026-12-01 10:57:07 | Add POS cart toast notifications |
-| 79 | 20261201-105231-pos-small-screen-cards.md | 2026-12-01 10:52:31 | Limit POS product cards on small screens with View more |
-| 80 | 20261201-104110-pos-pagination.md | 2026-12-01 10:41:10 | Paginate POS products and hide small-screen empty state |
-| 81 | 20261201-103006-pos-card-redesign.md | 2026-12-01 10:30:06 | Redesign POS product cards using ui-ux-pro-max |
-| 82 | 20261201-102118-install-ui-ux-pro-max-skill.md | 2026-12-01 10:21:18 | Install UI UX Pro Max skill globally |
-| 83 | 20261201-101559-pos-product-image-placeholder.md | 2026-12-01 10:15:59 | Add product name and image placeholder to POS cards |
-| 84 | 20261201-101134-cashier-pos-frontend.md | 2026-12-01 10:11:34 | Build cashier POS frontend |
-| 85 | 20261201-095908-purchase-order-seeder-stock.md | 2026-12-01 09:59:08 | Add POS stock data directly to PurchaseOrderSeeder |
-| 86 | 20261201-094820-product-stock-column.md | 2026-12-01 09:48:20 | Show on-hand stock in the Products table |
-| 87 | 20261130-214806-role-based-sidebar-nav.md | 2026-11-30 21:48:06 | Add role-specific admin and cashier sidebar navigation |
-| 88 | 20261130-214419-role-specific-dashboard-urls.md | 2026-11-30 21:44:19 | Add role-specific admin and cashier dashboard URLs |
-| 89 | 20261130-213309-fix-role-dashboard.md | 2026-11-30 21:33:09 | Fix role middleware, dashboard controller and role-based dashboards |
-| 90 | 20261130-160000-purchase-order-seeder.md | 2026-11-30 16:00:00 | Add PurchaseOrderSeeder with realistic POs and stock movements |
-| 91 | 20261130-153000-dialog-no-outside-close.md | 2026-11-30 15:30:00 | Prevent all dialogs from closing on outside click |
-| 92 | 20261130-150000-po-item-label-divs.md | 2026-11-30 15:00:00 | Replace PO item Labels with divs and fix delete button alignment |
-| 93 | 20261130-144500-po-item-labels.md | 2026-11-30 14:45:00 | Add visible labels to PO item fields |
-| 94 | 20261130-143000-po-searchable-selects.md | 2026-11-30 14:30:00 | Add search to supplier and item inputs in PO form |
-| 95 | 20261130-140000-purchase-orders-module.md | 2026-11-30 14:00:00 | Implement Purchase Orders module with status workflow and stock receipt |
-| 96 | 20261130-133000-supplier-sidebar-icon.md | 2026-11-30 13:30:00 | Change Supplier sidebar icon to Truck |
-| 97 | 20261130-130000-supplier-seeder.md | 2026-11-30 13:00:00 | Add SupplierSeeder with Mindanao-based computer-store suppliers |
-| 98 | 20261130-123000-supplier-index-and-type.md | 2026-11-30 12:30:00 | Update Supplier index page and add Supplier type |
-| 99 | 20261130-120000-fix-supplier-model-and-requests.md | 2026-11-30 12:00:00 | Fix Supplier model fillable and validation requests |
-| 100 | 20261130-113000-sidebar-icons.md | 2026-11-30 11:30:00 | Change sidebar icons to distinct icons per module |
-| 101 | 20261130-111000-store-setting-seeder.md | 2026-11-30 11:10:00 | Add StoreSettingSeeder with default store values |
-| 102 | 20261130-110000-store-settings-module.md | 2026-11-30 11:00:00 | Implement Store Settings module (model, controller, settings page) |
-| 103 | 20261130-104500-fix-product-seeder-unit.md | 2026-11-30 10:45:00 | Fix Product Seeder unit value to match `units.ts` |
-| 104 | 20261130-103956-order-listings-by-id.md | 2026-11-30 10:39:56 | Order admin listings by latest ID |
-| 105 | 20261130-103846-products-module.md | 2026-11-30 10:38:46 | Products module — CRUD, auto-generated SKU/barcode, seeder |
-| 106 | 20261129-203920-status-rename-and-seeders.md | 2026-11-29 20:39:20 | Rename `is_active` to `status`, add computer-store seeders |
-| 107 | 20261129-194811-category-brand-modules.md | 2026-11-29 19:48:11 | Category and Brand admin modules |
-| 108 | 20261128-201759-initial-setup-and-users.md | 2026-11-28 20:17:59 | Initial git setup and Users module |
-| 109 | 20261125-103848-atomic-columns-in-original-migrations.md | 2026-11-25 10:38:48 | Remove extra migration and apply atomic name/address columns directly in original migrations |
-| 110 | 20261125-103456-atomic-name-address-columns.md | 2026-11-25 10:34:56 | Split person names and postal addresses into atomic columns for 1NF |
-| 111 | 20261125-102757-inventory-pos-migrations-3nf.md | 2026-11-25 10:27:57 | Create and run inventory + POS migrations only, normalized to 1NF/2NF/3NF |
-| 112 | 20261125-102105-remove-vendo-inventory-pos-only.md | 2026-11-25 10:21:05 | Remove vendo from `SYSTEM.md` so the current scope is strictly inventory + POS |
-| 113 | 20261125-101029-sales-receipt-retention-3nf.md | 2026-11-25 10:10:29 | Keep permanent sales/receipt history for reporting while maintaining 3NF |
-| 114 | 20261125-100027-stock-in-pricing-policy.md | 2026-11-25 10:00:27 | Clarify stock-in pricing policy |
-| 115 | 20261125-095008-focus-inventory-pos-first.md | 2026-11-25 09:50:08 | Update `SYSTEM.md` to focus on inventory + POS first |
-| 116 | 20261124-210119-simplify-system-spec.md | 2026-11-24 21:01:19 | Simplify `SYSTEM.md` to POS + product inventory + vendo spec |
-| 117 | 20261124-205148-add-vendo-module.md | 2026-11-24 20:51:48 | Add WiFi vendo module, technician role to `SYSTEM.md` |
-| 118 | 20261124-204150-complete-system-spec.md | 2026-11-24 20:41:50 | Complete `SYSTEM.md` into a full Vinz POS specification |
+| 1 | 20261210-114606-purchase-orders-module-refresh.md | 2026-12-10 11:46:06 | Refresh admin Purchase Orders module with table and dialogs |
+| 2 | 20261210-111839-suppliers-module-refresh.md | 2026-12-10 11:18:39 | Refresh admin Suppliers module with table and form components |
+| 3 | 20261210-105616-form-error-alignment.md | 2026-12-10 10:56:16 | Keep form inputs aligned when validation errors appear |
+| 4 | 20261210-104543-products-module-refresh.md | 2026-12-10 10:45:43 | Refresh admin Products module with table and form components |
+| 5 | 20261210-095852-brands-module-refresh.md | 2026-12-10 09:58:52 | Refresh admin Brands module with table and form components |
+| 6 | 20261210-093339-categories-module-refresh.md | 2026-12-10 09:33:39 | Refresh admin Categories module with table and form components |
+| 7 | 20261205-202311-vinz-itech-modern-bento-landing.md | 2026-12-05 20:23:11 | Modern bento Vinz-ITech landing redesign |
+| 8 | 20261205-201815-vinz-itech-bold-editorial-landing.md | 2026-12-05 20:18:15 | Bold editorial Vinz-ITech landing redesign |
+| 9 | 20261205-201251-vinz-itech-minimal-landing-redesign.md | 2026-12-05 20:12:51 | Minimal modern Vinz-ITech landing redesign |
+| 10 | 20261205-200658-vinz-itech-landing-redesign.md | 2026-12-05 20:06:59 | Redesign store-specific Vinz-ITech landing page |
+| 11 | 20261205-193040-vinz-itech-landing-page.md | 2026-12-05 19:30:40 | Design Vinz-ITech landing page |
+| 12 | 20261204-223713-webp-image-conversion.md | 2026-12-04 22:37:13 | Convert product and brand uploads to WebP |
+| 13 | 20261204-213654-brand-photo.md | 2026-12-04 21:36:54 | Add brand photo upload and thumbnails |
+| 14 | 20261204-212057-product-name-full-width.md | 2026-12-04 21:20:57 | Make product name field full width |
+| 15 | 20261204-204258-product-photo.md | 2026-12-04 20:42:58 | Add product photo upload and display |
+| 16 | 20261203-203748-po-receive-price-confirmation.md | 2026-12-03 20:37:48 | Require selling-price confirmation on PO receive |
+| 17 | 20261203-200308-per-batch-price-editing.md | 2026-12-03 20:03:08 | Add per-batch selling price editing |
+| 18 | 20261203-194259-pos-card-price-tiers.md | 2026-12-03 19:42:59 | Show per-batch price tiers on POS cards |
+| 19 | 20261203-191729-reprice-unsold-stock.md | 2026-12-03 19:17:30 | Reprice unsold stock when editing a product |
+| 20 | 20261203-154336-mixed-price-fifo-batches.md | 2026-12-03 15:43:36 | Add mixed FIFO selling prices and per-item receipt prices |
+| 21 | 20261203-143647-fifo-batch-implementation.md | 2026-12-03 14:36:47 | Implement and verify FIFO/batch costing |
+| 22 | 20261203-140450-commit-push-reports-and-plan.md | 2026-12-03 14:04:50 | Commit and push Reports module and FIFO plan |
+| 23 | 20261203-140303-fifo-batch-plan-document.md | 2026-12-03 14:03:03 | Write FIFO/batch implementation plan |
+| 24 | 20261203-110924-reports-dashboard-module.md | 2026-12-03 11:09:24 | Implement admin and cashier reports and dashboards |
+| 25 | 20261203-104115-commit-push-void-sales.md | 2026-12-03 10:41:15 | Commit and push Void Sales module |
+| 26 | 20261203-103608-void-sales-module-review.md | 2026-12-03 10:36:08 | Review Void Sales module |
+| 27 | 20261203-100533-void-sales-actions-dropdown.md | 2026-12-03 10:05:33 | Use dropdown menu for Void Sales actions |
+| 28 | 20261203-095002-void-sales-reverse-action.md | 2026-12-03 09:50:02 | Voided-only list and Reverse action in VoidSaleController |
+| 29 | 20261203-092510-void-sales-list-all-sales.md | 2026-12-03 09:25:10 | Show all sales on the Void Sales page |
+| 30 | 20261203-091710-admin-void-sales-module.md | 2026-12-03 09:17:10 | Implement admin Void Sales module |
+| 31 | 20261203-085633-commit-sales-history-and-returns.md | 2026-12-03 08:56:33 | Commit Sales History and Returns & Refunds work |
+| 32 | 20261202-223435-admin-cashier-returns-review.md | 2026-12-02 22:34:35 | Review admin and cashier Returns modules |
+| 33 | 20261202-214808-cashier-returns-module.md | 2026-12-02 21:48:08 | Add cashier Returns & Refunds module |
+| 34 | 20261202-213106-returns-sales-endpoint-and-spec-cleanup.md | 2026-12-02 21:31:06 | Move sale options out of getdata and clean up spec |
+| 35 | 20261202-211924-returns-module-review.md | 2026-12-02 21:19:24 | Review Returns module end to end |
+| 36 | 20261202-210308-returns-price-column.md | 2026-12-02 21:03:08 | Add price column to returnable items |
+| 37 | 20261202-205335-returns-sale-detail-card.md | 2026-12-02 20:53:35 | Card layout for Returns sale details |
+| 38 | 20261202-204638-remove-refund-reference-from-returns.md | 2026-12-02 20:46:38 | Remove refund reference from Returns module |
+| 39 | 20261202-201838-returns-single-column-sale-select.md | 2026-12-02 20:18:38 | Single-column Returns dialogs with PO-style sale select |
+| 40 | 20261202-200958-remove-refund-method-and-two-column-return-dialog.md | 2026-12-02 20:09:58 | Remove refund method and make Returns dialogs two columns |
+| 41 | 20261202-200202-align-returns-with-products-conventions.md | 2026-12-02 20:02:02 | Align Returns page and code with Products conventions |
+| 42 | 20261202-195419-admin-returns-refunds-module.md | 2026-12-02 19:54:19 | Implement admin Returns & Refunds module |
+| 43 | 20261202-154453-sales-history-items-left-only.md | 2026-12-02 15:44:53 | Keep only sale items on left of detail dialog |
+| 44 | 20261202-153339-sales-history-pos-style-dialog.md | 2026-12-02 15:33:39 | Match Sales History dialog to POS design |
+| 45 | 20261202-151931-sales-history-dialog-scrollbar-gutter.md | 2026-12-02 15:19:31 | Keep Amount column clear of dialog scrollbar |
+| 46 | 20261202-150840-sales-history-dialog-two-columns.md | 2026-12-02 15:08:40 | Make Sales History detail dialog two columns |
+| 47 | 20261202-145658-sales-history-module.md | 2026-12-02 14:56:58 | Implement Sales History module for admin and cashier |
+| 48 | 20261202-142922-pos-module-recheck-3.md | 2026-12-02 14:29:22 | Re-check POS module after invoice backfill |
+| 49 | 20261202-142517-pos-invoice-backfill.md | 2026-12-02 14:25:17 | Backfill old POS invoice numbers |
+| 50 | 20261202-141730-pos-daily-invoice-format.md | 2026-12-02 14:17:30 | Use daily invoice numbers INV-YYYYMMDD-#### |
+| 51 | 20261202-140511-pos-module-recheck-2.md | 2026-12-02 14:05:11 | Re-check POS module after toast message change |
+| 52 | 20261202-140054-pos-stock-toast-message.md | 2026-12-02 14:00:54 | Change POS stock toast message |
+| 53 | 20261202-134820-pos-module-recheck.md | 2026-12-02 13:48:20 | Re-check POS module after latest changes |
+| 54 | 20261202-134144-pos-unit-and-editable-quantity.md | 2026-12-02 13:41:44 | Show product unit and allow typed cart quantity |
+| 55 | 20261202-132835-pos-receipt-remove-payment-method.md | 2026-12-02 13:28:35 | Remove payment method from POS receipt |
+| 56 | 20261202-132252-pos-receipt-field-labels.md | 2026-12-02 13:22:52 | Add field labels to POS receipt |
+| 57 | 20261202-130805-pos-module-review.md | 2026-12-02 13:08:05 | Review POS module against specs and check for errors |
+| 58 | 20261202-130002-pos-receipt-width-57mm.md | 2026-12-02 13:00:02 | Fix printed receipt width to 57 mm |
+| 59 | 20261202-125024-pos-backend-stock-limit.md | 2026-12-02 12:50:24 | Enforce stock limit in POS checkout backend |
+| 60 | 20261202-115925-pos-cart-stock-limit.md | 2026-12-02 11:59:25 | Enforce inventory limit when adding to POS cart |
+| 61 | 20261202-112354-pos-cashier-vat-rule.md | 2026-12-02 11:23:54 | Add cashier to receipt and apply store-driven VAT rule |
+| 62 | 20261202-105252-pos-receipt-store-details.md | 2026-12-02 10:52:52 | Use store settings details on printed receipt |
+| 63 | 20261202-104348-fix-store-prices-include-tax-checkbox.md | 2026-12-02 10:43:48 | Fix "Prices include tax" checkbox not persisting in store settings |
+| 64 | 20261202-101540-pos-checkout-backend.md | 2026-12-02 10:15:40 | Implement POS checkout backend |
+| 65 | 20261202-094355-pos-component-split.md | 2026-12-02 09:43:55 | Split POS page into local components |
+| 66 | 20261202-093523-pos-dialog-two-column-print-receipt.md | 2026-12-02 09:35:23 | Widen checkout dialog and move receipt styling to print only |
+| 67 | 20261202-092541-pos-receipt-dialog.md | 2026-12-02 09:25:41 | Add receipt confirmation dialog to POS checkout |
+| 68 | 20261202-090821-pos-remove-page-header.md | 2026-12-02 09:08:21 | Remove POS page header bar |
+| 69 | 20261202-090028-pos-restore-vh-medium-screens.md | 2026-12-02 09:00:28 | Restore 100vh workspace on medium and large screens |
+| 70 | 20261201-205653-pos-mobile-scroll-pointer.md | 2026-12-01 20:56:53 | Fix mobile POS scrolling and gate 100vh to fine pointers |
+| 71 | 20261201-162257-pos-100vh-large-screens-only.md | 2026-12-01 16:22:57 | Limit POS 100vh workspace to large screens |
+| 72 | 20261201-155505-pos-full-height-product-image.md | 2026-12-01 15:55:05 | Make POS product image placeholder full height |
+| 73 | 20261201-153402-pos-product-thumbnail-placeholder.md | 2026-12-01 15:34:02 | Add product image placeholder to POS cards |
+| 74 | 20261201-152347-pos-remove-payment-method-toasts-top-right.md | 2026-12-01 15:23:47 | Remove POS payment method and move toasts to top-right |
+| 75 | 20261201-151125-pos-full-height-redesign.md | 2026-12-01 15:11:25 | Redesign POS as a full-height slate workspace |
+| 76 | 20261201-142151-pos-customer-three-fields.md | 2026-12-01 14:21:51 | Match POS customer inputs to customers table |
+| 77 | 20261201-111013-pos-customer-inputs.md | 2026-12-01 11:10:13 | Add customer information inputs to POS |
+| 78 | 20261201-110139-pos-cart-customer.md | 2026-12-01 11:01:39 | Enlarge POS cart and show walk-in customer information |
+| 79 | 20261201-105707-pos-cart-toasts.md | 2026-12-01 10:57:07 | Add POS cart toast notifications |
+| 80 | 20261201-105231-pos-small-screen-cards.md | 2026-12-01 10:52:31 | Limit POS product cards on small screens with View more |
+| 81 | 20261201-104110-pos-pagination.md | 2026-12-01 10:41:10 | Paginate POS products and hide small-screen empty state |
+| 82 | 20261201-103006-pos-card-redesign.md | 2026-12-01 10:30:06 | Redesign POS product cards using ui-ux-pro-max |
+| 83 | 20261201-102118-install-ui-ux-pro-max-skill.md | 2026-12-01 10:21:18 | Install UI UX Pro Max skill globally |
+| 84 | 20261201-101559-pos-product-image-placeholder.md | 2026-12-01 10:15:59 | Add product name and image placeholder to POS cards |
+| 85 | 20261201-101134-cashier-pos-frontend.md | 2026-12-01 10:11:34 | Build cashier POS frontend |
+| 86 | 20261201-095908-purchase-order-seeder-stock.md | 2026-12-01 09:59:08 | Add POS stock data directly to PurchaseOrderSeeder |
+| 87 | 20261201-094820-product-stock-column.md | 2026-12-01 09:48:20 | Show on-hand stock in the Products table |
+| 88 | 20261130-214806-role-based-sidebar-nav.md | 2026-11-30 21:48:06 | Add role-specific admin and cashier sidebar navigation |
+| 89 | 20261130-214419-role-specific-dashboard-urls.md | 2026-11-30 21:44:19 | Add role-specific admin and cashier dashboard URLs |
+| 90 | 20261130-213309-fix-role-dashboard.md | 2026-11-30 21:33:09 | Fix role middleware, dashboard controller and role-based dashboards |
+| 91 | 20261130-160000-purchase-order-seeder.md | 2026-11-30 16:00:00 | Add PurchaseOrderSeeder with realistic POs and stock movements |
+| 92 | 20261130-153000-dialog-no-outside-close.md | 2026-11-30 15:30:00 | Prevent all dialogs from closing on outside click |
+| 93 | 20261130-150000-po-item-label-divs.md | 2026-11-30 15:00:00 | Replace PO item Labels with divs and fix delete button alignment |
+| 94 | 20261130-144500-po-item-labels.md | 2026-11-30 14:45:00 | Add visible labels to PO item fields |
+| 95 | 20261130-143000-po-searchable-selects.md | 2026-11-30 14:30:00 | Add search to supplier and item inputs in PO form |
+| 96 | 20261130-140000-purchase-orders-module.md | 2026-11-30 14:00:00 | Implement Purchase Orders module with status workflow and stock receipt |
+| 97 | 20261130-133000-supplier-sidebar-icon.md | 2026-11-30 13:30:00 | Change Supplier sidebar icon to Truck |
+| 98 | 20261130-130000-supplier-seeder.md | 2026-11-30 13:00:00 | Add SupplierSeeder with Mindanao-based computer-store suppliers |
+| 99 | 20261130-123000-supplier-index-and-type.md | 2026-11-30 12:30:00 | Update Supplier index page and add Supplier type |
+| 100 | 20261130-120000-fix-supplier-model-and-requests.md | 2026-11-30 12:00:00 | Fix Supplier model fillable and validation requests |
+| 101 | 20261130-113000-sidebar-icons.md | 2026-11-30 11:30:00 | Change sidebar icons to distinct icons per module |
+| 102 | 20261130-111000-store-setting-seeder.md | 2026-11-30 11:10:00 | Add StoreSettingSeeder with default store values |
+| 103 | 20261130-110000-store-settings-module.md | 2026-11-30 11:00:00 | Implement Store Settings module (model, controller, settings page) |
+| 104 | 20261130-104500-fix-product-seeder-unit.md | 2026-11-30 10:45:00 | Fix Product Seeder unit value to match `units.ts` |
+| 105 | 20261130-103956-order-listings-by-id.md | 2026-11-30 10:39:56 | Order admin listings by latest ID |
+| 106 | 20261130-103846-products-module.md | 2026-11-30 10:38:46 | Products module — CRUD, auto-generated SKU/barcode, seeder |
+| 107 | 20261129-203920-status-rename-and-seeders.md | 2026-11-29 20:39:20 | Rename `is_active` to `status`, add computer-store seeders |
+| 108 | 20261129-194811-category-brand-modules.md | 2026-11-29 19:48:11 | Category and Brand admin modules |
+| 109 | 20261128-201759-initial-setup-and-users.md | 2026-11-28 20:17:59 | Initial git setup and Users module |
+| 110 | 20261125-103848-atomic-columns-in-original-migrations.md | 2026-11-25 10:38:48 | Remove extra migration and apply atomic name/address columns directly in original migrations |
+| 111 | 20261125-103456-atomic-name-address-columns.md | 2026-11-25 10:34:56 | Split person names and postal addresses into atomic columns for 1NF |
+| 112 | 20261125-102757-inventory-pos-migrations-3nf.md | 2026-11-25 10:27:57 | Create and run inventory + POS migrations only, normalized to 1NF/2NF/3NF |
+| 113 | 20261125-102105-remove-vendo-inventory-pos-only.md | 2026-11-25 10:21:05 | Remove vendo from `SYSTEM.md` so the current scope is strictly inventory + POS |
+| 114 | 20261125-101029-sales-receipt-retention-3nf.md | 2026-11-25 10:10:29 | Keep permanent sales/receipt history for reporting while maintaining 3NF |
+| 115 | 20261125-100027-stock-in-pricing-policy.md | 2026-11-25 10:00:27 | Clarify stock-in pricing policy |
+| 116 | 20261125-095008-focus-inventory-pos-first.md | 2026-11-25 09:50:08 | Update `SYSTEM.md` to focus on inventory + POS first |
+| 117 | 20261124-210119-simplify-system-spec.md | 2026-11-24 21:01:19 | Simplify `SYSTEM.md` to POS + product inventory + vendo spec |
+| 118 | 20261124-205148-add-vendo-module.md | 2026-11-24 20:51:48 | Add WiFi vendo module, technician role to `SYSTEM.md` |
+| 119 | 20261124-204150-complete-system-spec.md | 2026-11-24 20:41:50 | Complete `SYSTEM.md` into a full Vinz POS specification |

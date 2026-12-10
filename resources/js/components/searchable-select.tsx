@@ -1,14 +1,14 @@
-import { Check, ChevronsUpDown, Search } from "lucide-react";
-import { useState } from "react";
+import { Check, ChevronsUpDown, Search } from 'lucide-react';
+import { useState } from 'react';
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
     Popover,
     PopoverContent,
     PopoverTrigger,
-} from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
+} from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
 
 export type SelectOption = {
     value: string;
@@ -24,6 +24,7 @@ type Props = {
     searchPlaceholder?: string;
     emptyText?: string;
     disabled?: boolean;
+    className?: string;
 };
 
 export function SearchableSelect({
@@ -31,13 +32,14 @@ export function SearchableSelect({
     value,
     onValueChange,
     options,
-    placeholder = "Select an option",
-    searchPlaceholder = "Search...",
-    emptyText = "No results found.",
+    placeholder = 'Select an option',
+    searchPlaceholder = 'Search...',
+    emptyText = 'No results found.',
     disabled = false,
+    className,
 }: Props) {
     const [open, setOpen] = useState(false);
-    const [query, setQuery] = useState("");
+    const [query, setQuery] = useState('');
 
     const selected = options.find((option) => option.value === value);
     const filtered = options.filter((option) =>
@@ -50,7 +52,7 @@ export function SearchableSelect({
             onOpenChange={(next) => {
                 setOpen(next);
                 if (!next) {
-                    setQuery("");
+                    setQuery('');
                 }
             }}
         >
@@ -63,11 +65,14 @@ export function SearchableSelect({
                     aria-expanded={open}
                     disabled={disabled}
                     className={cn(
-                        "w-full justify-between font-normal",
-                        !selected && "text-muted-foreground",
+                        'w-full justify-between font-normal',
+                        !selected && 'text-muted-foreground',
+                        className,
                     )}
                 >
-                    <span className="truncate">{selected?.label ?? placeholder}</span>
+                    <span className="truncate">
+                        {selected?.label ?? placeholder}
+                    </span>
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
@@ -98,16 +103,16 @@ export function SearchableSelect({
                                 onClick={() => {
                                     onValueChange(option.value);
                                     setOpen(false);
-                                    setQuery("");
+                                    setQuery('');
                                 }}
                                 className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-sm transition-colors hover:bg-accent"
                             >
                                 <Check
                                     className={cn(
-                                        "h-4 w-4 shrink-0",
+                                        'h-4 w-4 shrink-0',
                                         value === option.value
-                                            ? "opacity-100"
-                                            : "opacity-0",
+                                            ? 'opacity-100'
+                                            : 'opacity-0',
                                     )}
                                 />
                                 <span className="truncate">{option.label}</span>

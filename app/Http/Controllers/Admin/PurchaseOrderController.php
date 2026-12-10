@@ -32,7 +32,9 @@ class PurchaseOrderController extends Controller
 
     public function getdata(Request $request): JsonResponse
     {
-        $search = trim($request->input('search'));
+        $search = trim((string) $request->input('search', ''));
+        $status = (string) $request->input('status', '');
+        $statuses = ['draft', 'ordered', 'received', 'cancelled'];
 
         $suppliers = Supplier::where('status', true)->orderBy('name')->get(['id', 'name']);
         $products = Product::where('status', true)->orderBy('name')->get(['id', 'name', 'sku', 'cost_price']);
@@ -47,13 +49,26 @@ class PurchaseOrderController extends Controller
                         });
                 });
             })
+            ->when(
+                in_array($status, $statuses, true),
+                fn ($query) => $query->where('status', $status),
+            )
             ->orderBy('id', 'desc')
             ->paginate(10);
+
+        $stats = [
+            'total' => PurchaseOrder::count(),
+            'draft' => PurchaseOrder::where('status', 'draft')->count(),
+            'ordered' => PurchaseOrder::where('status', 'ordered')->count(),
+            'received' => PurchaseOrder::where('status', 'received')->count(),
+            'cancelled' => PurchaseOrder::where('status', 'cancelled')->count(),
+        ];
 
         return response()->json([
             'orders' => $orders,
             'suppliers' => $suppliers,
             'products' => $products,
+            'stats' => $stats,
         ]);
     }
 
