@@ -117,7 +117,11 @@ test('admin getdata lists only voided sales and searches them by invoice, custom
         ->assertJsonPath('sales.total', 1)
         ->assertJsonPath('sales.data.0.invoice_number', 'INV-20261203-0002')
         ->assertJsonPath('sales.data.0.status', 'voided')
-        ->assertJsonPath('sales.data.0.returns_count', 0);
+        ->assertJsonPath('sales.data.0.returns_count', 0)
+        ->assertJsonPath('stats.total', 1)
+        ->assertJsonPath('stats.amount', 1000)
+        ->assertJsonPath('stats.items', 2)
+        ->assertJsonPath('stats.reversible', 1);
 
     $this->getJson(route('admin.void-sales.getdata', ['search' => 'INV-20261203-0001']))
         ->assertOk()

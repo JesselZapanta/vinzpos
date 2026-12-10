@@ -53,7 +53,21 @@ class VoidSaleController extends Controller
             ->orderBy('id', 'desc')
             ->paginate(10);
 
-        return response()->json(['sales' => $sales]);
+        $stats = [
+            'total' => Sale::where('status', 'voided')->count(),
+            'amount' => (float) Sale::where('status', 'voided')->sum('total'),
+            'items' => (int) SaleItem::query()
+                ->whereHas('sale', fn ($query) => $query->where('status', 'voided'))
+                ->sum('quantity'),
+            'reversible' => Sale::where('status', 'voided')
+                ->whereDoesntHave('returns')
+                ->count(),
+        ];
+
+        return response()->json([
+            'sales' => $sales,
+            'stats' => $stats,
+        ]);
     }
 
     public function search(Request $request): JsonResponse
