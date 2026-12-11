@@ -18,6 +18,7 @@ class DashboardController extends Controller
 
         return inertia('Cashier/dashboard', [
             'summary' => $this->queries->summary($today, $today, $cashierId),
+            'trend' => $this->queries->dailySalesTrend(180, $cashierId),
             'lowStock' => $this->queries->lowStock(),
             'recentSales' => $this->queries->recentSales($cashierId),
             'recentMovements' => [],

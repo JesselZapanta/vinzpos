@@ -226,7 +226,7 @@ export default function SaleViewDialog({
                             type="button"
                             variant="outline"
                             onClick={() => onOpenChange(false)}
-                            className="h-10 rounded-lg"
+                            className="h-11 rounded-lg sm:h-10"
                         >
                             Close
                         </Button>
@@ -234,7 +234,7 @@ export default function SaleViewDialog({
                             type="button"
                             disabled={!sale}
                             onClick={() => window.print()}
-                            className="h-10 rounded-lg"
+                            className="h-11 rounded-lg sm:h-10"
                         >
                             <Printer className="mr-1.5 h-4 w-4" />
                             Print receipt

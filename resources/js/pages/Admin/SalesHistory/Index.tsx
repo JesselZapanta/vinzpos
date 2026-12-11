@@ -9,8 +9,8 @@ import { formatMoney } from '@/lib/format-money';
 import { salesHistory as adminSalesHistory } from '@/routes/admin';
 import type { Sale, StoreSetting } from '@/types/types';
 
-import SaleTable from './SaleTable';
-import SaleViewDialog from './SaleViewDialog';
+import SaleTable from '@/components/sales-history/SaleTable';
+import SaleViewDialog from '@/components/sales-history/SaleViewDialog';
 
 type CashierOption = {
     id: number;

@@ -47,7 +47,7 @@ class ReportQueries
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function dailySalesTrend(int $days = 180): array
+    public function dailySalesTrend(int $days = 180, ?int $cashierId = null): array
     {
         $end = now()->startOfDay();
         $start = $end->copy()->subDays($days - 1);
@@ -57,15 +57,18 @@ class ReportQueries
             ->where('status', 'completed')
             ->whereDate('sold_at', '>=', $start->toDateString())
             ->whereDate('sold_at', '<=', $end->toDateString())
+            ->when($cashierId !== null, fn ($query) => $query->where('sales.cashier_id', $cashierId))
             ->groupByRaw('DATE(sold_at)')
             ->get()
             ->keyBy('date');
 
         $returns = DB::table('return_items')
             ->join('returns', 'returns.id', '=', 'return_items.return_id')
+            ->join('sales', 'sales.id', '=', 'returns.sale_id')
             ->selectRaw('DATE(returns.returned_at) date, COALESCE(SUM(return_items.line_refund), 0) refunds, COUNT(DISTINCT returns.id) returns_count')
             ->whereDate('returns.returned_at', '>=', $start->toDateString())
             ->whereDate('returns.returned_at', '<=', $end->toDateString())
+            ->when($cashierId !== null, fn ($query) => $query->where('sales.cashier_id', $cashierId))
             ->groupByRaw('DATE(returns.returned_at)')
             ->get()
             ->keyBy('date');

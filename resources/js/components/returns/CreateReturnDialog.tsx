@@ -39,18 +39,20 @@ const emptyForm = {
 };
 
 const fieldClassName =
-    'h-10 rounded-lg border-black/10 bg-[#F7F8F4] px-3 text-sm shadow-none dark:border-white/10 dark:bg-white/5';
+    'h-11 rounded-lg border-black/10 bg-[#F7F8F4] px-3 text-sm shadow-none sm:h-10 dark:border-white/10 dark:bg-white/5';
 
 type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onCreated: () => void;
+    baseUrl?: string;
 };
 
 export default function CreateReturnDialog({
     open,
     onOpenChange,
     onCreated,
+    baseUrl = '/admin/returns',
 }: Props) {
     const [form, setForm] = useState({ ...emptyForm });
     const [sales, setSales] = useState<Sale[]>([]);
@@ -75,7 +77,7 @@ export default function CreateReturnDialog({
         setLoadingSales(true);
 
         axios
-            .get('/admin/returns/sales')
+            .get(`${baseUrl}/sales`)
             .then((response) => setSales(response.data.sales))
             .catch((error: any) => {
                 toast.error(
@@ -83,13 +85,13 @@ export default function CreateReturnDialog({
                 );
             })
             .finally(() => setLoadingSales(false));
-    }, [open]);
+    }, [baseUrl, open]);
 
     const selectSale = async (sale: Sale) => {
         setLoadingSale(true);
 
         try {
-            const response = await axios.get(`/admin/returns/sales/${sale.id}`);
+            const response = await axios.get(`${baseUrl}/sales/${sale.id}`);
             const full = response.data.sale as ReturnableSale;
             const initialQuantities: Record<number, string> = {};
 
@@ -164,7 +166,7 @@ export default function CreateReturnDialog({
         setSaving(true);
 
         try {
-            const response = await axios.post('/admin/returns', {
+            const response = await axios.post(baseUrl, {
                 ...form,
                 items,
             });
@@ -344,7 +346,7 @@ export default function CreateReturnDialog({
                                                             )
                                                         }
                                                         aria-label={`Return quantity for ${item.product_name}`}
-                                                        className="h-10 w-20 rounded-lg border-black/10 bg-[#F7F8F4] text-sm shadow-none dark:border-white/10 dark:bg-white/5"
+                                                        className="h-11 w-20 rounded-lg border-black/10 bg-[#F7F8F4] text-sm shadow-none sm:h-10 dark:border-white/10 dark:bg-white/5"
                                                     />
                                                 </TableCell>
                                             </TableRow>
@@ -413,14 +415,14 @@ export default function CreateReturnDialog({
                             variant="outline"
                             onClick={() => onOpenChange(false)}
                             disabled={saving}
-                            className="h-10 rounded-lg"
+                            className="h-11 rounded-lg sm:h-10"
                         >
                             Cancel
                         </Button>
                         <Button
                             type="submit"
                             disabled={saving || !selectedSale}
-                            className="h-10 rounded-lg"
+                            className="h-11 rounded-lg sm:h-10"
                         >
                             {saving && <Spinner />}
                             Create return

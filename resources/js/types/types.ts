@@ -151,6 +151,10 @@ export type AdminDashboardData = DashboardData & {
     trend: DashboardTrendPoint[];
 };
 
+export type CashierDashboardData = DashboardData & {
+    trend: DashboardTrendPoint[];
+};
+
 export type PurchaseOrderItem = {
     id: number;
     purchase_order_id: number;

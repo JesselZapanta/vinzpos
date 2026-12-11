@@ -126,11 +126,16 @@ test('cashier getdata returns only returns on their own sales', function () {
     $this->getJson(route('cashier.returns.getdata'))
         ->assertOk()
         ->assertJsonPath('returns.total', 1)
-        ->assertJsonPath('returns.data.0.sale.invoice_number', $ownSale->invoice_number);
+        ->assertJsonPath('returns.data.0.sale.invoice_number', $ownSale->invoice_number)
+        ->assertJsonPath('stats.total', 1)
+        ->assertJsonPath('stats.refunded', 500)
+        ->assertJsonPath('stats.items', 0)
+        ->assertJsonPath('stats.this_month', 1);
 
     $this->getJson(route('cashier.returns.getdata', ['search' => $otherSale->invoice_number]))
         ->assertOk()
-        ->assertJsonPath('returns.total', 0);
+        ->assertJsonPath('returns.total', 0)
+        ->assertJsonPath('stats.total', 1);
 });
 
 test('cashier sale options include only their completed sales', function () {

@@ -12,8 +12,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
 
-    Route::get('settings/store', [StoreSettingController::class, 'edit'])->name('store.edit');
-    Route::patch('settings/store', [StoreSettingController::class, 'update'])->name('store.update');
+    Route::middleware('role:admin')->group(function () {
+        Route::get('settings/store', [StoreSettingController::class, 'edit'])->name('store.edit');
+        Route::patch('settings/store', [StoreSettingController::class, 'update'])->name('store.update');
+    });
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

@@ -113,7 +113,8 @@ Route::middleware(['auth', 'role:cashier'])->prefix('cashier')->name('cashier.')
 
     Route::get('/reports', [CashierReportController::class, 'index'])->name('reports');
     Route::get('/reports/data', [CashierReportController::class, 'data'])->name('reports.data');
-    Route::get('/reports/export', [CashierReportController::class, 'export'])->name('reports.export');
+    Route::get('/reports/pdf', [CashierReportController::class, 'pdf'])->name('reports.pdf');
+    Route::get('/reports/excel', [CashierReportController::class, 'excel'])->name('reports.excel');
 });
 
 require __DIR__.'/settings.php';

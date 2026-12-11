@@ -30,6 +30,22 @@ function storeSettingsTestUser(): User
     ]);
 }
 
+test('cashiers cannot access store settings', function () {
+    $cashier = User::create([
+        'first_name' => 'Cashier',
+        'last_name' => 'User',
+        'role_id' => 2,
+        'email' => 'store-settings-cashier@example.com',
+        'password' => Hash::make('password'),
+        'status' => true,
+    ]);
+
+    $this->actingAs($cashier);
+
+    $this->get(route('store.edit'))->assertForbidden();
+    $this->patch(route('store.update'), storeSettingsPayload())->assertForbidden();
+});
+
 test('prices include tax can be turned off', function () {
     $user = storeSettingsTestUser();
     $storeSetting = StoreSetting::create(storeSettingsPayload() + ['prices_include_tax' => true]);

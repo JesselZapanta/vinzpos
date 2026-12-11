@@ -10,9 +10,9 @@ import { cn } from '@/lib/utils';
 import { returns as adminReturns } from '@/routes/admin';
 import type { ReturnDocument } from '@/types/types';
 
-import CreateReturnDialog from './CreateReturnDialog';
-import ReturnTable from './ReturnTable';
-import ReturnViewDialog from './ReturnViewDialog';
+import CreateReturnDialog from '@/components/returns/CreateReturnDialog';
+import ReturnTable from '@/components/returns/ReturnTable';
+import ReturnViewDialog from '@/components/returns/ReturnViewDialog';
 
 type ReturnStats = {
     total: number;

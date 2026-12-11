@@ -1,228 +1,181 @@
 import { Head } from '@inertiajs/react';
 import axios from 'axios';
-import { Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import ReportKpis from '@/components/reports/ReportKpis';
+import ReportTable from '@/components/reports/ReportTable';
+import ReportToolbar from '@/components/reports/ReportToolbar';
+import ReportTypeTabs from '@/components/reports/ReportTypeTabs';
+import { kpisFor } from '@/components/reports/kpis';
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import { formatMoney } from '@/lib/format-money';
+    activePreset,
+    rangeLabel,
+    reportFor,
+    presetRange,
+    type DatePreset,
+    type ReportType,
+} from '@/components/reports/reports';
+import { reports as cashierReports } from '@/routes/cashier';
 import type { ReportResult } from '@/types/types';
 
-const reports = [
-    { value: 'summary', label: 'Sales Summary' },
-    { value: 'products', label: 'Sales by Product' },
-    { value: 'returns', label: 'Returns' },
-];
-
-const moneyKeys = [
-    'gross',
-    'net',
-    'refunds',
-    'tax',
-    'discounts',
-    'cost_value',
-    'selling_value',
-    'cost',
-    'margin',
-    'lot_cost',
-];
-
-const isMoney = (key: string, row: Record<string, string | number | null>) => {
-    if (moneyKeys.includes(key)) {
-        return true;
-    }
-
-    if (key === 'value') {
-        return !/Transactions|Products|Units|Returns/.test(
-            String(row.label ?? ''),
-        );
-    }
-
-    return false;
-};
-
-const labelFor = (value: string) =>
-    reports.find((report) => report.value === value)?.label ?? value;
+const cashierReportTypes: ReportType[] = ['summary', 'products', 'returns'];
 
 export default function Index() {
-    const [type, setType] = useState('summary');
+    const [type, setType] = useState<ReportType>('summary');
     const [dateFrom, setDateFrom] = useState('');
     const [dateTo, setDateTo] = useState('');
     const [result, setResult] = useState<ReportResult | null>(null);
     const [loading, setLoading] = useState(true);
 
-    const params = () => {
-        const query = new URLSearchParams({ type });
-
-        if (dateFrom) {
-            query.set('date_from', dateFrom);
-        }
-
-        if (dateTo) {
-            query.set('date_to', dateTo);
-        }
-
-        return query;
-    };
-
     useEffect(() => {
         let active = true;
         setLoading(true);
 
-        axios
-            .get('/cashier/reports/data', {
-                params: Object.fromEntries(params()),
-            })
-            .then((res) => {
-                if (active) {
-                    setResult(res.data);
-                }
-            })
-            .catch((error) => {
-                console.error('Error fetching report:', error);
-            })
-            .finally(() => {
-                if (active) {
-                    setLoading(false);
-                }
-            });
+        const timer = setTimeout(() => {
+            axios
+                .get('/cashier/reports/data', {
+                    params: {
+                        type,
+                        date_from: dateFrom || undefined,
+                        date_to: dateTo || undefined,
+                    },
+                })
+                .then((response) => {
+                    if (active) {
+                        setResult(response.data);
+                    }
+                })
+                .catch((error: any) => {
+                    if (active) {
+                        toast.error(
+                            error.response?.data?.message ??
+                                'Failed to load your report.',
+                        );
+                    }
+                })
+                .finally(() => {
+                    if (active) {
+                        setLoading(false);
+                    }
+                });
+        }, 250);
 
         return () => {
             active = false;
+            clearTimeout(timer);
         };
     }, [type, dateFrom, dateTo]);
+
+    const applyPreset = (preset: DatePreset) => {
+        const range = presetRange(preset);
+        setDateFrom(range.from);
+        setDateTo(range.to);
+    };
+
+    const exportParams = new URLSearchParams({ type });
+
+    if (dateFrom) {
+        exportParams.set('date_from', dateFrom);
+    }
+
+    if (dateTo) {
+        exportParams.set('date_to', dateTo);
+    }
+
+    const pdfHref = `/cashier/reports/pdf?${exportParams.toString()}`;
+    const excelHref = `/cashier/reports/excel?${exportParams.toString()}`;
+
+    const report = reportFor(type);
+    const cards = kpisFor(result);
+    const rowCount = result?.rows.length ?? 0;
 
     return (
         <>
             <Head title="Reports">
                 <meta name="robots" content="noindex, nofollow" />
             </Head>
-            <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
-                <div className="rounded-md border border-sidebar-border/70 p-4 dark:border-sidebar-border">
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        <div className="space-y-1">
-                            <Label htmlFor="report-type">Report</Label>
-                            <Select value={type} onValueChange={setType}>
-                                <SelectTrigger id="report-type">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {reports.map((report) => (
-                                        <SelectItem
-                                            key={report.value}
-                                            value={report.value}
-                                        >
-                                            {report.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div className="space-y-1">
-                            <Label htmlFor="report-from">Date from</Label>
-                            <Input
-                                id="report-from"
-                                type="date"
-                                value={dateFrom}
-                                onChange={(e) => setDateFrom(e.target.value)}
-                            />
-                        </div>
-                        <div className="space-y-1">
-                            <Label htmlFor="report-to">Date to</Label>
-                            <Input
-                                id="report-to"
-                                type="date"
-                                value={dateTo}
-                                onChange={(e) => setDateTo(e.target.value)}
-                            />
-                        </div>
-                        <div className="flex items-end">
-                            <Button asChild className="w-full">
-                                <a
-                                    href={`/cashier/reports/export?${params().toString()}`}
-                                >
-                                    <Download className="mr-2 h-4 w-4" />
-                                    Export CSV
-                                </a>
-                            </Button>
+
+            <div className="flex flex-1 flex-col gap-5 p-4 sm:p-5 lg:p-6">
+                <section className="relative overflow-hidden rounded-2xl border border-black/5 bg-linear-to-br from-[#F7FAFF] via-white to-[#FFFDF5] shadow-sm dark:border-white/5 dark:bg-card dark:bg-none">
+                    <div
+                        className="pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full bg-[#0B4EA2]/10 dark:bg-[#93C5FD]/10"
+                        aria-hidden="true"
+                    />
+                    <div
+                        className="pointer-events-none absolute -right-24 -bottom-24 h-40 w-40 rounded-full bg-[#FFD400]/20"
+                        aria-hidden="true"
+                    />
+
+                    <div className="relative p-5 sm:p-6">
+                        <div className="max-w-xl">
+                            <p className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.18em] text-[#0B4EA2] uppercase dark:text-[#93C5FD]">
+                                <span
+                                    className="h-1.5 w-1.5 rounded-full bg-[#FFD400]"
+                                    aria-hidden="true"
+                                />
+                                Insights
+                            </p>
+                            <h1 className="mt-3 text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">
+                                Reports
+                            </h1>
+                            <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                                Analyze your sales, products, and returns with a
+                                date range, then export the result.
+                            </p>
                         </div>
                     </div>
-                </div>
+                </section>
 
-                <div className="rounded-md border border-sidebar-border/70 p-4 dark:border-sidebar-border">
-                    <h2 className="mb-3 text-sm font-semibold">
-                        {labelFor(type)}
-                    </h2>
-                    {loading ? (
-                        <div className="flex justify-center py-10">
-                            <Spinner />
+                <section className="overflow-hidden rounded-2xl border border-black/5 bg-card shadow-sm dark:border-white/5">
+                    <header className="space-y-4 border-b border-black/5 p-4 sm:p-5 dark:border-white/5">
+                        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                            <div className="min-w-0">
+                                <h2 className="text-sm font-semibold">
+                                    {report.label}
+                                </h2>
+                                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                                    {report.description}
+                                </p>
+                                <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 font-medium dark:bg-white/5">
+                                        {rangeLabel(dateFrom, dateTo)}
+                                    </span>
+                                    <span>
+                                        {loading
+                                            ? 'Loading…'
+                                            : `${rowCount} ${rowCount === 1 ? 'row' : 'rows'}`}
+                                    </span>
+                                </p>
+                            </div>
                         </div>
-                    ) : result && result.rows.length > 0 ? (
-                        <div className="overflow-x-auto">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        {result.columns.map((column) => (
-                                            <TableHead key={column.key}>
-                                                {column.label}
-                                            </TableHead>
-                                        ))}
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {result.rows.map((row, index) => (
-                                        <TableRow key={index}>
-                                            {result.columns.map((column) => (
-                                                <TableCell
-                                                    key={column.key}
-                                                    className={
-                                                        isMoney(column.key, row)
-                                                            ? 'tabular-nums'
-                                                            : ''
-                                                    }
-                                                >
-                                                    {isMoney(column.key, row)
-                                                        ? `₱${formatMoney(
-                                                              Number(
-                                                                  row[
-                                                                      column.key
-                                                                  ] ?? 0,
-                                                              ),
-                                                          )}`
-                                                        : String(
-                                                              row[column.key] ??
-                                                                  '',
-                                                          ) || '—'}
-                                                </TableCell>
-                                            ))}
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
+
+                        <ReportTypeTabs
+                            value={type}
+                            onChange={setType}
+                            types={cashierReportTypes}
+                        />
+
+                        <div className="border-t border-black/5 pt-3 dark:border-white/5">
+                            <ReportToolbar
+                                from={dateFrom}
+                                to={dateTo}
+                                activePreset={activePreset(dateFrom, dateTo)}
+                                excelHref={excelHref}
+                                pdfHref={pdfHref}
+                                showDates
+                                onFromChange={setDateFrom}
+                                onToChange={setDateTo}
+                                onPreset={applyPreset}
+                            />
                         </div>
-                    ) : (
-                        <p className="py-10 text-center text-sm text-muted-foreground">
-                            No data found for this report.
-                        </p>
-                    )}
-                </div>
+                    </header>
+
+                    <div className="space-y-4 p-4 sm:p-5">
+                        <ReportKpis cards={cards} />
+                        <ReportTable result={result} loading={loading} />
+                    </div>
+                </section>
             </div>
         </>
     );
@@ -232,7 +185,7 @@ Index.layout = {
     breadcrumbs: [
         {
             title: 'Reports',
-            href: '/cashier/reports',
+            href: cashierReports(),
         },
     ],
 };

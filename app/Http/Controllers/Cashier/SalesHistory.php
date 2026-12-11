@@ -29,13 +29,8 @@ class SalesHistory extends Controller
 
         $search = trim((string) ($filters['search'] ?? ''));
 
-        $sales = Sale::query()
+        $base = Sale::query()
             ->where('cashier_id', Auth::id())
-            ->with([
-                'cashier:id,first_name,last_name',
-                'customer:id,first_name,last_name,tin',
-            ])
-            ->withCount('items')
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('invoice_number', 'like', "%{$search}%")
@@ -54,12 +49,29 @@ class SalesHistory extends Controller
             })
             ->when($filters['date_to'] ?? null, function ($query, string $dateTo) {
                 $query->whereDate('sold_at', '<=', $dateTo);
-            })
+            });
+
+        $stats = [
+            'total' => (clone $base)->count(),
+            'completed' => (clone $base)->where('status', 'completed')->count(),
+            'voided' => (clone $base)->where('status', 'voided')->count(),
+            'revenue' => (float) (clone $base)->where('status', 'completed')->sum('total'),
+        ];
+
+        $sales = (clone $base)
+            ->with([
+                'cashier:id,first_name,last_name',
+                'customer:id,first_name,last_name,tin',
+            ])
+            ->withCount('items')
             ->orderByDesc('sold_at')
             ->orderByDesc('id')
             ->paginate(10);
 
-        return response()->json(['sales' => $sales]);
+        return response()->json([
+            'sales' => $sales,
+            'stats' => $stats,
+        ]);
     }
 
     public function show(string $id): JsonResponse

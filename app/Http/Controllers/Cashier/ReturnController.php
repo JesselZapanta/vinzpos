@@ -27,12 +27,15 @@ class ReturnController extends Controller
     {
         $search = trim($request->input('search'));
 
-        $returns = SaleReturn::query()
+        $base = SaleReturn::query()
             ->whereHas('sale', function ($query) {
                 $query->where('cashier_id', Auth::id());
-            })
+            });
+
+        $returns = (clone $base)
             ->with([
-                'sale:id,invoice_number',
+                'sale:id,invoice_number,customer_id',
+                'sale.customer:id,first_name,last_name,tin',
                 'user:id,first_name,last_name',
             ])
             ->withCount('items')
@@ -52,7 +55,21 @@ class ReturnController extends Controller
             ->orderBy('id', 'desc')
             ->paginate(10);
 
-        return response()->json(['returns' => $returns]);
+        $stats = [
+            'total' => (clone $base)->count(),
+            'refunded' => (float) (clone $base)->sum('total_refund'),
+            'items' => (int) ReturnItem::query()
+                ->whereHas('saleReturn.sale', function ($query) {
+                    $query->where('cashier_id', Auth::id());
+                })
+                ->sum('quantity'),
+            'this_month' => (clone $base)->where('returned_at', '>=', now()->startOfMonth())->count(),
+        ];
+
+        return response()->json([
+            'returns' => $returns,
+            'stats' => $stats,
+        ]);
     }
 
     public function sales(): JsonResponse

@@ -149,6 +149,29 @@ test('admin dashboard includes a daily sales trend', function () {
         );
 });
 
+test('cashier dashboard includes a trend scoped to their sales', function () {
+    $cashier = reportsUser('cashier-dash@example.com', 2);
+    $other = reportsUser('cashier-dash-other@example.com', 2);
+
+    $sale = reportsSale($cashier, 'INV-CASH-DASH-0001', 2);
+    reportsSale($other, 'INV-CASH-DASH-0002', 1);
+    reportsReturn($sale, $cashier);
+
+    $this->actingAs($cashier)
+        ->get(route('cashier.dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Cashier/dashboard')
+            ->has('trend', 180)
+            ->where('trend.179.date', now()->toDateString())
+            ->where('trend.179.gross', 1000)
+            ->where('trend.179.refunds', 500)
+            ->where('trend.179.net', 500)
+            ->where('trend.179.transactions', 1)
+            ->where('trend.179.returns_count', 1),
+        );
+});
+
 test('roles cannot access each others reports', function () {
     $this->actingAs(reportsUser('cashier-denied@example.com', 2));
 
@@ -159,6 +182,8 @@ test('roles cannot access each others reports', function () {
 
     $this->get(route('cashier.reports'))->assertForbidden();
     $this->getJson(route('cashier.reports.data', ['type' => 'summary']))->assertForbidden();
+    $this->get(route('cashier.reports.pdf', ['type' => 'summary']))->assertForbidden();
+    $this->get(route('cashier.reports.excel', ['type' => 'summary']))->assertForbidden();
 });
 
 test('sales summary excludes voided sales and subtracts refunds', function () {
@@ -270,6 +295,39 @@ test('admin reports provide cashiers inventory low stock movements and returns',
         ->assertJsonPath('totals.returns_count', 1)
         ->assertJsonPath('totals.refunds', 500)
         ->assertJsonPath('totals.average_refund', 500);
+});
+
+test('cashier report exports return scoped excel and pdf files', function () {
+    $cashier = reportsUser('cashier-report-files@example.com', 2);
+    reportsSale($cashier, 'INV-RPT-0060', 2);
+
+    $this->actingAs($cashier);
+
+    $excel = $this->get(route('cashier.reports.excel', ['type' => 'products']))
+        ->assertOk();
+
+    expect($excel->headers->get('content-type'))
+        ->toContain('spreadsheetml.sheet');
+
+    $path = $excel->baseResponse->getFile()->getPathname();
+
+    expect(file_get_contents($path))->toStartWith('PK');
+
+    File::delete($path);
+
+    $pdf = $this->get(route('cashier.reports.pdf', ['type' => 'summary']))
+        ->assertOk();
+
+    expect($pdf->headers->get('content-type'))->toContain('application/pdf')
+        ->and($pdf->headers->get('content-disposition'))->toContain('.pdf')
+        ->and($pdf->getContent())->toStartWith('%PDF');
+
+    $this->getJson(route('cashier.reports.data', ['type' => 'inventory']))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('type');
+
+    $this->getJson(route('cashier.reports.pdf', ['type' => 'inventory']))
+        ->assertUnprocessable();
 });
 
 test('reports excel export is themed with totals', function () {

@@ -39,7 +39,7 @@ function ExportMenu({
             <DropdownMenuTrigger asChild>
                 <Button
                     className={cn(
-                        'h-10 rounded-lg',
+                        'h-11 rounded-lg sm:h-10',
                         fullWidth ? 'w-full lg:w-auto' : '',
                     )}
                 >
@@ -103,7 +103,7 @@ export default function ReportToolbar({
                     type="date"
                     value={from}
                     onChange={(event) => onFromChange(event.target.value)}
-                    className="h-10 rounded-lg border-black/10 bg-[#F7F8F4] text-sm shadow-none dark:border-white/10 dark:bg-white/5"
+                    className="h-11 rounded-lg border-black/10 bg-[#F7F8F4] text-sm shadow-none sm:h-10 dark:border-white/10 dark:bg-white/5"
                 />
             </div>
 
@@ -119,7 +119,7 @@ export default function ReportToolbar({
                     type="date"
                     value={to}
                     onChange={(event) => onToChange(event.target.value)}
-                    className="h-10 rounded-lg border-black/10 bg-[#F7F8F4] text-sm shadow-none dark:border-white/10 dark:bg-white/5"
+                    className="h-11 rounded-lg border-black/10 bg-[#F7F8F4] text-sm shadow-none sm:h-10 dark:border-white/10 dark:bg-white/5"
                 />
             </div>
 
@@ -130,7 +130,7 @@ export default function ReportToolbar({
                         type="button"
                         onClick={() => onPreset(preset.value)}
                         className={cn(
-                            'h-8 rounded-full border px-3 text-[11px] font-medium transition-colors',
+                            'h-11 rounded-full border px-3 text-[11px] font-medium transition-colors sm:h-8',
                             activePreset === preset.value
                                 ? 'border-[#0B1220] bg-[#0B1220] text-white dark:border-white dark:bg-white dark:text-[#0B1220]'
                                 : 'border-black/10 bg-white text-slate-600 hover:border-black/20 hover:text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white',

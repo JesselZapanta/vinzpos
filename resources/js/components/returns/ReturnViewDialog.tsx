@@ -151,7 +151,7 @@ export default function ReturnViewDialog({
                         type="button"
                         variant="outline"
                         onClick={() => onOpenChange(false)}
-                        className="h-10 rounded-lg"
+                        className="h-11 rounded-lg sm:h-10"
                     >
                         Close
                     </Button>

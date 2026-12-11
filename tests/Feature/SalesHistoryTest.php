@@ -165,7 +165,21 @@ test('cashier getdata returns only their own sales', function () {
         ->getJson(route('cashier.sales-history.getdata'))
         ->assertOk()
         ->assertJsonPath('sales.total', 1)
-        ->assertJsonPath('sales.data.0.invoice_number', 'INV-20261202-0010');
+        ->assertJsonPath('sales.data.0.invoice_number', 'INV-20261202-0010')
+        ->assertJsonPath('stats.total', 1)
+        ->assertJsonPath('stats.completed', 1)
+        ->assertJsonPath('stats.voided', 0)
+        ->assertJsonPath('stats.revenue', 200);
+
+    $this->getJson(route('cashier.sales-history.getdata', [
+        'status' => 'voided',
+    ]))
+        ->assertOk()
+        ->assertJsonPath('sales.total', 0)
+        ->assertJsonPath('stats.total', 0)
+        ->assertJsonPath('stats.completed', 0)
+        ->assertJsonPath('stats.voided', 0)
+        ->assertJsonPath('stats.revenue', 0);
 });
 
 test('admin can view any sale details', function () {

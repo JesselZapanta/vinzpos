@@ -37,11 +37,11 @@ export default function ReportKpis({ cards }: Props) {
                             >
                                 <Icon className="h-4 w-4" aria-hidden="true" />
                             </span>
-                            <dt className="truncate text-[10px] font-medium tracking-[0.12em] text-slate-500 uppercase dark:text-slate-400">
+                            <dt className="text-[9px] leading-tight font-medium tracking-[0.1em] text-slate-500 uppercase sm:text-[10px] sm:tracking-[0.12em] dark:text-slate-400">
                                 {card.label}
                             </dt>
                         </div>
-                        <dd className="text-base font-semibold break-words tabular-nums">
+                        <dd className="text-[15px] font-semibold whitespace-nowrap tabular-nums sm:text-base">
                             {card.value}
                         </dd>
                     </div>

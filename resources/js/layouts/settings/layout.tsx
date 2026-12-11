@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Palette, ShieldCheck, Store, UserRound } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
@@ -11,7 +11,7 @@ import { edit as editSecurity } from '@/routes/security';
 import { edit as editStore } from '@/routes/store';
 import type { NavItem } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
+const sidebarNavItems: Array<NavItem & { adminOnly?: boolean }> = [
     {
         title: 'Profile',
         href: edit(),
@@ -21,6 +21,7 @@ const sidebarNavItems: NavItem[] = [
         title: 'Store Settings',
         href: editStore(),
         icon: Store,
+        adminOnly: true,
     },
     {
         title: 'Security',
@@ -36,12 +37,21 @@ const sidebarNavItems: NavItem[] = [
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { auth } = usePage().props;
+    const isAdmin = auth.user?.role?.slug === 'admin';
+    const visibleNavItems = sidebarNavItems.filter(
+        (item) => !item.adminOnly || isAdmin,
+    );
 
     return (
         <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
             <Heading
                 title="Settings"
-                description="Manage your profile, store, and account settings"
+                description={
+                    isAdmin
+                        ? 'Manage your profile, store, and account settings'
+                        : 'Manage your profile and account settings'
+                }
             />
 
             <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
@@ -50,7 +60,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                         aria-label="Settings"
                         className="flex flex-col gap-1 rounded-2xl border border-black/5 bg-white/70 p-2 shadow-sm dark:border-white/5 dark:bg-white/5"
                     >
-                        {sidebarNavItems.map((item) => {
+                        {visibleNavItems.map((item) => {
                             const active = isCurrentOrParentUrl(item.href);
 
                             return (

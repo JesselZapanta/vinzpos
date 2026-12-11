@@ -1,47 +1,40 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import axios from 'axios';
-import { Eye } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import {
+    Ban,
+    Banknote,
+    CircleCheck,
+    ReceiptText,
+    ShoppingCart,
+} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
-import { Badge } from '@/components/ui/badge';
+import SaleTable from '@/components/sales-history/SaleTable';
+import SaleViewDialog from '@/components/sales-history/SaleViewDialog';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
-import {
-    Table,
-    TableBody,
-    TableCaption,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import { formatMoney } from '@/lib/format-money';
+import { cn } from '@/lib/utils';
+import { pos, salesHistory } from '@/routes/cashier';
 import type { Sale, StoreSetting } from '@/types/types';
 
-const statusVariant = {
-    completed: 'default',
-    voided: 'destructive',
-} as const;
+type SaleStats = {
+    total: number;
+    completed: number;
+    voided: number;
+    revenue: number;
+};
+
+const emptyStats: SaleStats = {
+    total: 0,
+    completed: 0,
+    voided: 0,
+    revenue: 0,
+};
 
 export default function Index() {
     const [sales, setSales] = useState<Sale[]>([]);
+    const [stats, setStats] = useState<SaleStats>(emptyStats);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [status, setStatus] = useState('all');
@@ -51,541 +44,229 @@ export default function Index() {
     const [page, setPage] = useState(1);
     const [lastPage, setLastPage] = useState(1);
     const [total, setTotal] = useState(0);
+    const [from, setFrom] = useState<number | null>(null);
+    const [to, setTo] = useState<number | null>(null);
 
     const [viewOpen, setViewOpen] = useState(false);
     const [viewing, setViewing] = useState<Sale | null>(null);
     const [store, setStore] = useState<StoreSetting | null>(null);
     const [viewLoading, setViewLoading] = useState(false);
 
-    const getData = async (pageNumber = 1) => {
-        setLoading(true);
+    const fetchSales = useCallback(
+        async (pageNumber = 1) => {
+            setLoading(true);
 
-        const params: Record<string, string | number> = { page: pageNumber };
+            try {
+                const response = await axios.get(
+                    '/cashier/sales-history/getdata',
+                    {
+                        params: {
+                            page: pageNumber,
+                            search: search || undefined,
+                            status: status === 'all' ? undefined : status,
+                            date_from: dateFrom || undefined,
+                            date_to: dateTo || undefined,
+                        },
+                    },
+                );
 
-        if (search) {
-            params.search = search;
-        }
-
-        if (status !== 'all') {
-            params.status = status;
-        }
-
-        if (dateFrom) {
-            params.date_from = dateFrom;
-        }
-
-        if (dateTo) {
-            params.date_to = dateTo;
-        }
-
-        try {
-            const res = await axios.get('/cashier/sales-history/getdata', {
-                params,
-            });
-            setSales(res.data.sales.data);
-            setPage(res.data.sales.current_page);
-            setLastPage(res.data.sales.last_page);
-            setTotal(res.data.sales.total);
-        } catch (error) {
-            console.error('Error fetching sales history:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
+                setSales(response.data.sales.data);
+                setPage(response.data.sales.current_page);
+                setLastPage(response.data.sales.last_page);
+                setTotal(response.data.sales.total);
+                setFrom(response.data.sales.from ?? null);
+                setTo(response.data.sales.to ?? null);
+                setStats(response.data.stats ?? emptyStats);
+            } catch (error: any) {
+                toast.error(
+                    error.response?.data?.message ??
+                        'Failed to load your sales history. Please try again.',
+                );
+            } finally {
+                setLoading(false);
+            }
+        },
+        [search, status, dateFrom, dateTo],
+    );
 
     useEffect(() => {
-        const timeout = setTimeout(() => getData(1), 300);
+        const timer = setTimeout(() => {
+            void fetchSales(1);
+        }, 300);
 
-        return () => clearTimeout(timeout);
-    }, [search, status, dateFrom, dateTo]);
+        return () => clearTimeout(timer);
+    }, [fetchSales]);
 
     const viewSale = async (sale: Sale) => {
         setViewLoading(true);
 
         try {
-            const res = await axios.get(
+            const response = await axios.get(
                 `/cashier/sales-history/${sale.id}/show`,
             );
-            setViewing(res.data.sale);
-            setStore(res.data.store);
+            setViewing(response.data.sale);
+            setStore(response.data.store);
             setViewOpen(true);
-        } catch (error) {
-            console.error('Error fetching sale:', error);
+        } catch (error: any) {
+            toast.error(
+                error.response?.data?.message ??
+                    'Failed to load the sale details.',
+            );
         } finally {
             setViewLoading(false);
         }
     };
 
-    const customerName = (sale: Sale) => {
-        if (!sale.customer) {
-            return 'Walk-in';
-        }
-
-        const name =
-            `${sale.customer.first_name ?? ''} ${sale.customer.last_name ?? ''}`.trim();
-
-        return name || 'Walk-in';
+    const clearFilters = () => {
+        setSearch('');
+        setStatus('all');
+        setDateFrom('');
+        setDateTo('');
     };
 
-    const taxRate = Number(store?.tax_rate ?? 0);
-    const vatLabel = taxRate > 0 ? `VAT (${taxRate}%)` : 'VAT';
+    const statCards = [
+        {
+            label: 'Total sales',
+            value: String(stats.total),
+            icon: ReceiptText,
+            tone: 'bg-[#EDF3FF] text-[#0B4EA2] dark:bg-[#93C5FD]/10 dark:text-[#93C5FD]',
+        },
+        {
+            label: 'Completed',
+            value: String(stats.completed),
+            icon: CircleCheck,
+            tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300',
+        },
+        {
+            label: 'Voided',
+            value: String(stats.voided),
+            icon: Ban,
+            tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300',
+        },
+        {
+            label: 'Revenue',
+            value: `₱${formatMoney(stats.revenue)}`,
+            icon: Banknote,
+            tone: 'bg-[#FFF4C2] text-[#0B1220] dark:bg-[#FFD400]/15 dark:text-[#FFD400]',
+        },
+    ];
 
     return (
         <>
             <Head title="Sales History">
                 <meta name="robots" content="noindex, nofollow" />
             </Head>
-            <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
-                <div className="rounded-md border border-sidebar-border/70 p-4 dark:border-sidebar-border">
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        <div className="space-y-1">
-                            <Label htmlFor="sale-search">Search</Label>
-                            <Input
-                                id="sale-search"
-                                type="search"
-                                value={search}
-                                onChange={(event) =>
-                                    setSearch(event.target.value)
-                                }
-                                placeholder="Invoice or customer"
-                            />
-                        </div>
-                        <div className="space-y-1">
-                            <Label htmlFor="sale-status">Status</Label>
-                            <Select value={status} onValueChange={setStatus}>
-                                <SelectTrigger id="sale-status">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All</SelectItem>
-                                    <SelectItem value="completed">
-                                        Completed
-                                    </SelectItem>
-                                    <SelectItem value="voided">
-                                        Voided
-                                    </SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div className="space-y-1">
-                            <Label htmlFor="sale-from">Date from</Label>
-                            <Input
-                                id="sale-from"
-                                type="date"
-                                value={dateFrom}
-                                onChange={(event) =>
-                                    setDateFrom(event.target.value)
-                                }
-                            />
-                        </div>
-                        <div className="space-y-1">
-                            <Label htmlFor="sale-to">Date to</Label>
-                            <Input
-                                id="sale-to"
-                                type="date"
-                                value={dateTo}
-                                onChange={(event) =>
-                                    setDateTo(event.target.value)
-                                }
-                            />
-                        </div>
-                    </div>
-                </div>
 
-                <div className="rounded-md border border-sidebar-border/70 p-4 dark:border-sidebar-border">
-                    <Table>
-                        <TableCaption>My Sales</TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Invoice Number</TableHead>
-                                <TableHead>Date</TableHead>
-                                <TableHead>Customer</TableHead>
-                                <TableHead>Items</TableHead>
-                                <TableHead>Total</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead className="text-right">
-                                    Actions
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {loading ? (
-                                <TableRow>
-                                    <TableCell
-                                        colSpan={7}
-                                        className="text-center"
-                                    >
-                                        <div className="flex justify-center">
-                                            <Spinner />
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            ) : sales.length > 0 ? (
-                                sales.map((sale) => (
-                                    <TableRow key={sale.id}>
-                                        <TableCell className="font-medium">
-                                            {sale.invoice_number}
-                                        </TableCell>
-                                        <TableCell>
-                                            {new Date(
-                                                sale.sold_at,
-                                            ).toLocaleString()}
-                                        </TableCell>
-                                        <TableCell>
-                                            {customerName(sale)}
-                                        </TableCell>
-                                        <TableCell>
-                                            {sale.items_count ?? 0}
-                                        </TableCell>
-                                        <TableCell>
-                                            ₱{formatMoney(Number(sale.total))}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge
-                                                variant={
-                                                    statusVariant[sale.status]
-                                                }
-                                            >
-                                                {sale.status
-                                                    .charAt(0)
-                                                    .toUpperCase() +
-                                                    sale.status.slice(1)}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                disabled={viewLoading}
-                                                onClick={() => viewSale(sale)}
-                                            >
-                                                <Eye className="mr-1 h-4 w-4" />
-                                                View
-                                            </Button>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            ) : (
-                                <TableRow>
-                                    <TableCell
-                                        colSpan={7}
-                                        className="text-center"
-                                    >
-                                        No Sales Found
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
+            <div className="flex flex-1 flex-col gap-5 p-4 sm:p-5 lg:p-6">
+                <section className="relative overflow-hidden rounded-2xl border border-black/5 bg-linear-to-br from-[#F7FAFF] via-white to-[#FFFDF5] shadow-sm dark:border-white/5 dark:bg-card dark:bg-none">
+                    <div
+                        className="pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full bg-[#0B4EA2]/10 dark:bg-[#93C5FD]/10"
+                        aria-hidden="true"
+                    />
+                    <div
+                        className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-[#FFD400]/20"
+                        aria-hidden="true"
+                    />
 
-                    <div className="mt-4 flex items-center justify-between">
-                        <p className="text-sm text-muted-foreground">
-                            Page {page} of {lastPage} · {total} sales
-                        </p>
-                        <div className="flex gap-2">
-                            <Button
-                                variant="outline"
-                                disabled={page <= 1 || loading}
-                                onClick={() => getData(page - 1)}
-                            >
-                                Previous
-                            </Button>
-                            <Button
-                                variant="outline"
-                                disabled={page >= lastPage || loading}
-                                onClick={() => getData(page + 1)}
-                            >
-                                Next
-                            </Button>
+                    <div className="relative flex flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
+                        <div className="max-w-xl">
+                            <p className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.18em] text-[#0B4EA2] uppercase dark:text-[#93C5FD]">
+                                <span
+                                    className="h-1.5 w-1.5 rounded-full bg-[#FFD400]"
+                                    aria-hidden="true"
+                                />
+                                Checkout
+                            </p>
+                            <h1 className="mt-3 text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">
+                                Sales history
+                            </h1>
+                            <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                                Review your completed and voided sales, reprint
+                                receipts, and track your totals.
+                            </p>
                         </div>
+
+                        <Button
+                            asChild
+                            className="h-11 w-full rounded-lg sm:h-10 sm:w-auto"
+                        >
+                            <Link href={pos()}>
+                                <ShoppingCart
+                                    className="mr-2 h-4 w-4"
+                                    aria-hidden="true"
+                                />
+                                New sale
+                            </Link>
+                        </Button>
                     </div>
-                </div>
+
+                    <dl className="relative grid grid-cols-2 gap-px border-t border-black/5 bg-border sm:grid-cols-4 dark:border-white/5">
+                        {statCards.map((stat) => {
+                            const Icon = stat.icon;
+
+                            return (
+                                <div
+                                    key={stat.label}
+                                    className="flex flex-col gap-2 bg-card p-4 sm:flex-row sm:items-center sm:gap-3 sm:p-5"
+                                >
+                                    <span
+                                        className={cn(
+                                            'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
+                                            stat.tone,
+                                        )}
+                                    >
+                                        <Icon
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </span>
+                                    <div className="min-w-0">
+                                        <dt className="text-[10px] font-medium tracking-[0.14em] text-slate-500 uppercase dark:text-slate-400">
+                                            {stat.label}
+                                        </dt>
+                                        <dd
+                                            className="mt-0.5 text-[15px] font-semibold whitespace-nowrap tabular-nums sm:text-lg"
+                                            title={stat.value}
+                                        >
+                                            {stat.value}
+                                        </dd>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </dl>
+                </section>
+
+                <SaleTable
+                    sales={sales}
+                    showCashier={false}
+                    loading={loading}
+                    viewLoading={viewLoading}
+                    search={search}
+                    status={status}
+                    dateFrom={dateFrom}
+                    dateTo={dateTo}
+                    page={page}
+                    lastPage={lastPage}
+                    total={total}
+                    from={from}
+                    to={to}
+                    onSearchChange={setSearch}
+                    onStatusChange={setStatus}
+                    onDateFromChange={setDateFrom}
+                    onDateToChange={setDateTo}
+                    onClearFilters={clearFilters}
+                    onPageChange={(pageNumber) => void fetchSales(pageNumber)}
+                    onView={(sale) => void viewSale(sale)}
+                />
             </div>
 
-            <Dialog open={viewOpen} onOpenChange={setViewOpen}>
-                <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden max-sm:overflow-y-auto sm:max-w-2xl">
-                    <DialogHeader className="shrink-0">
-                        <DialogTitle>{viewing?.invoice_number}</DialogTitle>
-                        <DialogDescription>
-                            Sale details rebuilt from the saved records.
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    {viewing && (
-                        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div className="flex min-h-0 flex-col rounded-md border p-4">
-                                <div className="flex items-center justify-between gap-2">
-                                    <h3 className="text-sm font-semibold">
-                                        Sale items
-                                    </h3>
-                                    <Badge
-                                        variant="secondary"
-                                        className="shrink-0 tabular-nums"
-                                    >
-                                        {viewing.items?.length ?? 0} item(s)
-                                    </Badge>
-                                </div>
-                                <div className="mt-3 min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto pr-4">
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow>
-                                                <TableHead>Item</TableHead>
-                                                <TableHead>Qty</TableHead>
-                                                <TableHead className="text-right">
-                                                    Amount
-                                                </TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {viewing.items?.map((item) => (
-                                                <TableRow key={item.id}>
-                                                    <TableCell>
-                                                        {item.product_name}
-                                                        <span className="block text-xs text-muted-foreground">
-                                                            {item.sku}
-                                                        </span>
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        {item.quantity}
-                                                    </TableCell>
-                                                    <TableCell className="text-right">
-                                                        ₱
-                                                        {formatMoney(
-                                                            Number(
-                                                                item.line_total,
-                                                            ),
-                                                        )}
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                </div>
-                            </div>
-                            <div className="space-y-4">
-                                <div className="space-y-2 rounded-md border bg-muted/30 p-3 text-sm">
-                                    <div className="flex justify-between gap-3">
-                                        <span className="text-muted-foreground">
-                                            Invoice
-                                        </span>
-                                        <span className="truncate font-medium">
-                                            {viewing.invoice_number}
-                                        </span>
-                                    </div>
-                                    <div className="flex justify-between gap-3">
-                                        <span className="text-muted-foreground">
-                                            Date
-                                        </span>
-                                        <span className="truncate text-right">
-                                            {new Date(
-                                                viewing.sold_at,
-                                            ).toLocaleString()}
-                                        </span>
-                                    </div>
-                                    <div className="flex justify-between gap-3">
-                                        <span className="text-muted-foreground">
-                                            Customer
-                                        </span>
-                                        <span className="truncate font-medium">
-                                            {customerName(viewing)}
-                                        </span>
-                                    </div>
-                                    <div className="flex justify-between gap-3">
-                                        <span className="text-muted-foreground">
-                                            Cashier
-                                        </span>
-                                        <span className="truncate font-medium">
-                                            {viewing.cashier
-                                                ? `${viewing.cashier.first_name} ${viewing.cashier.last_name}`.trim()
-                                                : 'N/A'}
-                                        </span>
-                                    </div>
-                                    <div className="flex justify-between gap-3">
-                                        <span className="text-muted-foreground">
-                                            Status
-                                        </span>
-                                        <Badge
-                                            variant={
-                                                statusVariant[viewing.status]
-                                            }
-                                        >
-                                            {viewing.status}
-                                        </Badge>
-                                    </div>
-                                </div>
-                                <div className="space-y-2 rounded-md border p-4 text-sm">
-                                    <div className="flex justify-between gap-3">
-                                        <span className="text-muted-foreground">
-                                            Subtotal
-                                        </span>
-                                        <span className="tabular-nums">
-                                            ₱
-                                            {formatMoney(
-                                                Number(viewing.subtotal),
-                                            )}
-                                        </span>
-                                    </div>
-                                    <div className="flex justify-between gap-3">
-                                        <span className="text-muted-foreground">
-                                            Discount
-                                        </span>
-                                        <span className="tabular-nums">
-                                            ₱
-                                            {formatMoney(
-                                                Number(viewing.discount_total),
-                                            )}
-                                        </span>
-                                    </div>
-                                    <div className="flex justify-between gap-3">
-                                        <span className="text-muted-foreground">
-                                            {vatLabel}
-                                        </span>
-                                        <span className="tabular-nums">
-                                            ₱
-                                            {formatMoney(
-                                                Number(viewing.tax_total),
-                                            )}
-                                        </span>
-                                    </div>
-                                    <div className="flex justify-between gap-3 border-t pt-2 font-semibold">
-                                        <span>Total</span>
-                                        <span className="tabular-nums">
-                                            ₱
-                                            {formatMoney(Number(viewing.total))}
-                                        </span>
-                                    </div>
-                                    <div className="flex justify-between gap-3">
-                                        <span className="text-muted-foreground">
-                                            Amount Paid
-                                        </span>
-                                        <span className="font-semibold tabular-nums">
-                                            ₱
-                                            {formatMoney(
-                                                Number(
-                                                    viewing.payments?.[0]
-                                                        ?.amount ?? 0,
-                                                ),
-                                            )}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    <DialogFooter className="shrink-0">
-                        <Button
-                            variant="outline"
-                            onClick={() => setViewOpen(false)}
-                        >
-                            Close
-                        </Button>
-                        <Button
-                            disabled={!viewing}
-                            onClick={() => window.print()}
-                        >
-                            Print Receipt
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            {viewing && (
-                <div className="print-receipt hidden font-mono text-[11px] leading-tight">
-                    <div className="space-y-0.5 text-center">
-                        <p className="text-sm font-bold">
-                            {store?.store_name ?? 'Store'}
-                        </p>
-                        {store?.address_line1 && <p>{store.address_line1}</p>}
-                        {store?.address_line2 && <p>{store.address_line2}</p>}
-                        {(store?.city ||
-                            store?.province ||
-                            store?.postal_code) && (
-                            <p>
-                                {[
-                                    store?.city,
-                                    store?.province,
-                                    store?.postal_code,
-                                ]
-                                    .filter(Boolean)
-                                    .join(' ')}
-                            </p>
-                        )}
-                        {store?.country && <p>{store.country}</p>}
-                        {store?.tin && <p>TIN: {store.tin}</p>}
-                        {(store?.phone || store?.email) && (
-                            <p>
-                                {[store?.phone, store?.email]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                            </p>
-                        )}
-                        <p className="font-semibold">Sales Receipt</p>
-                        <p>Invoice Number: {viewing.invoice_number}</p>
-                        <p>
-                            Date: {new Date(viewing.sold_at).toLocaleString()}
-                        </p>
-                        <p>Customer: {customerName(viewing)}</p>
-                        <p>
-                            Cashier:{' '}
-                            {viewing.cashier
-                                ? `${viewing.cashier.first_name} ${viewing.cashier.last_name}`.trim()
-                                : 'N/A'}
-                        </p>
-                    </div>
-                    <div className="my-2 border-t border-dashed border-foreground" />
-                    <div className="mb-1 flex justify-between font-semibold">
-                        <span>Item</span>
-                        <span>Amount</span>
-                    </div>
-                    {viewing.items?.map((item) => (
-                        <div
-                            key={item.id}
-                            className="flex justify-between gap-2"
-                        >
-                            <span className="min-w-0 break-words">
-                                {item.product_name} — ₱
-                                {formatMoney(Number(item.unit_price))} ×{' '}
-                                {item.quantity}
-                            </span>
-                            <span className="shrink-0 tabular-nums">
-                                ₱{formatMoney(Number(item.line_total))}
-                            </span>
-                        </div>
-                    ))}
-                    <div className="my-2 border-t border-dashed border-foreground" />
-                    <div className="flex justify-between">
-                        <span>Subtotal</span>
-                        <span>₱{formatMoney(Number(viewing.subtotal))}</span>
-                    </div>
-                    <div className="flex justify-between">
-                        <span>Discount</span>
-                        <span>
-                            ₱{formatMoney(Number(viewing.discount_total))}
-                        </span>
-                    </div>
-                    <div className="flex justify-between">
-                        <span>{vatLabel}</span>
-                        <span>₱{formatMoney(Number(viewing.tax_total))}</span>
-                    </div>
-                    <div className="mt-1 flex justify-between text-sm font-bold">
-                        <span>Total</span>
-                        <span>₱{formatMoney(Number(viewing.total))}</span>
-                    </div>
-                    <div className="flex justify-between">
-                        <span>Amount Paid</span>
-                        <span>
-                            ₱
-                            {formatMoney(
-                                Number(viewing.payments?.[0]?.amount ?? 0),
-                            )}
-                        </span>
-                    </div>
-                    <p className="mt-3 text-center break-words">
-                        {store?.receipt_footer || 'Thank you!'}
-                    </p>
-                </div>
-            )}
+            <SaleViewDialog
+                open={viewOpen}
+                onOpenChange={setViewOpen}
+                sale={viewing}
+                store={store}
+            />
         </>
     );
 }
@@ -594,7 +275,7 @@ Index.layout = {
     breadcrumbs: [
         {
             title: 'Sales History',
-            href: '/cashier/sales-history',
+            href: salesHistory(),
         },
     ],
 };

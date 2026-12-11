@@ -28,7 +28,8 @@ class ReturnController extends Controller
 
         $returns = SaleReturn::query()
             ->with([
-                'sale:id,invoice_number',
+                'sale:id,invoice_number,customer_id',
+                'sale.customer:id,first_name,last_name,tin',
                 'user:id,first_name,last_name',
             ])
             ->withCount('items')
