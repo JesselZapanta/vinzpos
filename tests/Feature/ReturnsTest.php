@@ -181,17 +181,21 @@ test('admin can record a return and restore stock', function () {
 
     $return = SaleReturn::query()->firstOrFail();
 
-    $this->assertDatabaseHas('stock_movements', [
+    $movement = StockMovement::query()
+        ->where('user_id', $admin->id)
+        ->where('type', 'return')
+        ->where('quantity', 1)
+        ->where('reference_type', 'return')
+        ->where('reference_id', $return->id)
+        ->firstOrFail();
+
+    $this->assertDatabaseHas('stock_batches', [
+        'id' => $movement->batch_id,
         'product_id' => $item->product_id,
-        'user_id' => $admin->id,
-        'type' => 'return',
-        'quantity' => 1,
-        'reference_type' => 'return',
-        'reference_id' => $return->id,
     ]);
 
     $onHand = StockMovement::query()
-        ->where('product_id', $item->product_id)
+        ->whereHas('batch', fn ($query) => $query->where('product_id', $item->product_id))
         ->sum('quantity');
 
     expect($onHand)->toBe(9);

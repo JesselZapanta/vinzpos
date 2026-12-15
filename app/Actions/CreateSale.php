@@ -8,7 +8,6 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
-use App\Models\StockMovement;
 use App\Models\StoreSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -70,9 +69,7 @@ class CreateSale
                     throw new OutOfStockException('A product in the cart is no longer available.');
                 }
 
-                $onHand = (int) StockMovement::query()
-                    ->where('product_id', $product->id)
-                    ->sum('quantity');
+                $onHand = $this->stockLedger->onHand((int) $product->id);
 
                 if ($onHand <= 0) {
                     throw new OutOfStockException("No items left for {$product->name}.");

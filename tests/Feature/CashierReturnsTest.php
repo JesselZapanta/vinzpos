@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SaleReturn;
+use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -191,13 +192,17 @@ test('cashier can record a return on their own sale and restore stock', function
 
     $return = SaleReturn::query()->firstOrFail();
 
-    $this->assertDatabaseHas('stock_movements', [
+    $movement = StockMovement::query()
+        ->where('user_id', $cashier->id)
+        ->where('type', 'return')
+        ->where('quantity', 1)
+        ->where('reference_type', 'return')
+        ->where('reference_id', $return->id)
+        ->firstOrFail();
+
+    $this->assertDatabaseHas('stock_batches', [
+        'id' => $movement->batch_id,
         'product_id' => $item->product_id,
-        'user_id' => $cashier->id,
-        'type' => 'return',
-        'quantity' => 1,
-        'reference_type' => 'return',
-        'reference_id' => $return->id,
     ]);
 });
 

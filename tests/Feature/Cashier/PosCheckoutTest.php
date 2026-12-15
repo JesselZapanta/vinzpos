@@ -166,14 +166,19 @@ test('checkout persists the sale using database prices and ignores client totals
         'method' => 'cash',
         'amount' => '1008.00',
     ]);
-    $this->assertDatabaseHas('stock_movements', [
+    $movement = StockMovement::query()
+        ->where('type', 'sale')
+        ->where('reference_type', 'sale')
+        ->where('reference_id', $sale->id)
+        ->firstOrFail();
+
+    $this->assertDatabaseHas('stock_batches', [
+        'id' => $movement->batch_id,
         'product_id' => $product->id,
-        'type' => 'sale',
-        'quantity' => -2,
-        'reference_type' => 'sale',
-        'reference_id' => $sale->id,
     ]);
-    expect(StockMovement::where('product_id', $product->id)->sum('quantity'))->toBe(8);
+
+    expect((int) $movement->quantity)->toBe(-2)
+        ->and(StockMovement::whereHas('batch', fn ($query) => $query->where('product_id', $product->id))->sum('quantity'))->toBe(8);
 });
 
 test('checkout rejects a quantity greater than available stock', function () {
@@ -201,7 +206,7 @@ test('checkout allows a quantity equal to available stock', function () {
         ->assertCreated();
 
     expect(SaleItem::firstOrFail()->quantity)->toBe(2);
-    expect(StockMovement::where('product_id', $product->id)->sum('quantity'))->toBe(0);
+    expect(StockMovement::whereHas('batch', fn ($query) => $query->where('product_id', $product->id))->sum('quantity'))->toBe(0);
 });
 
 test('checkout rejects an out of stock product', function () {

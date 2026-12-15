@@ -248,7 +248,7 @@ export default function Welcome({ categories, featuredProducts }: Props) {
                             <Link
                                 href={accountHref}
                                 className={cn(
-                                    'hidden rounded-lg border border-black/5 bg-white/70 px-4 py-2 text-sm font-medium text-slate-600 shadow-sm backdrop-blur transition-colors duration-200 hover:bg-white hover:text-[#0B1220] motion-reduce:transition-none lg:inline-flex',
+                                    'hidden h-11 items-center justify-center rounded-lg border border-black/5 bg-white/70 px-5 text-sm font-medium text-slate-600 shadow-sm backdrop-blur transition-colors duration-200 hover:bg-white hover:text-[#0B1220] motion-reduce:transition-none lg:inline-flex lg:w-36',
                                     focusRing,
                                 )}
                             >
@@ -256,7 +256,7 @@ export default function Welcome({ categories, featuredProducts }: Props) {
                             </Link>
                             <Button
                                 asChild
-                                className="h-11 rounded-lg border border-[#0B1220]/10 bg-[#FFD400] px-5 text-sm font-semibold text-[#0B1220] shadow-lg shadow-[#FFD400]/30 transition-all duration-200 hover:bg-[#FFE04D] hover:shadow-xl hover:shadow-[#FFD400]/30 focus-visible:ring-[#0B1220] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F7F5]"
+                                className="h-11 rounded-lg border border-[#0B1220]/10 bg-[#FFD400] px-5 text-sm font-semibold text-[#0B1220] shadow-lg shadow-[#FFD400]/30 transition-all duration-200 hover:bg-[#FFE04D] hover:shadow-xl hover:shadow-[#FFD400]/30 focus-visible:ring-[#0B1220] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F7F5] lg:w-36"
                             >
                                 <a
                                     href={facebookUrl}
@@ -316,7 +316,7 @@ export default function Welcome({ categories, featuredProducts }: Props) {
                                     <Button
                                         asChild
                                         size="lg"
-                                        className="h-12 rounded-lg border border-[#0B1220]/10 bg-[#FFD400] px-6 text-[#0B1220] shadow-lg shadow-[#FFD400]/30 transition-all duration-200 hover:bg-[#FFE04D] hover:shadow-xl hover:shadow-[#FFD400]/30 focus-visible:ring-[#0B1220] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F7F5]"
+                                        className="h-12 w-full rounded-lg border border-[#0B1220]/10 bg-[#FFD400] px-6 text-[#0B1220] shadow-lg shadow-[#FFD400]/30 transition-all duration-200 hover:bg-[#FFE04D] hover:shadow-xl hover:shadow-[#FFD400]/30 focus-visible:ring-[#0B1220] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F7F5] sm:w-60"
                                     >
                                         <a
                                             href={facebookUrl}
@@ -334,7 +334,7 @@ export default function Welcome({ categories, featuredProducts }: Props) {
                                         asChild
                                         size="lg"
                                         variant="outline"
-                                        className="h-12 rounded-lg border-black/10 bg-white/80 px-6 text-[#0B1220] shadow-sm backdrop-blur transition-all duration-200 hover:border-black/20 hover:bg-white hover:shadow-md focus-visible:ring-[#0B1220] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F7F5]"
+                                        className="h-12 w-full rounded-lg border-black/10 bg-white/80 px-6 text-[#0B1220] shadow-sm backdrop-blur transition-all duration-200 hover:border-black/20 hover:bg-white hover:shadow-md focus-visible:ring-[#0B1220] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F7F5] sm:w-60"
                                     >
                                         <a href={phoneHref}>
                                             <Phone
@@ -654,7 +654,7 @@ export default function Welcome({ categories, featuredProducts }: Props) {
                                         <Button
                                             asChild
                                             size="lg"
-                                            className="mt-8 h-12 rounded-lg border border-[#FFD400]/10 bg-[#FFD400] px-6 text-[#0B1220] shadow-lg shadow-[#FFD400]/20 transition-all duration-200 hover:bg-[#FFE04D] hover:shadow-xl hover:shadow-[#FFD400]/20 focus-visible:ring-[#FFD400] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1220]"
+                                            className="mt-8 h-12 w-full rounded-lg border border-[#FFD400]/10 bg-[#FFD400] px-6 text-[#0B1220] shadow-lg shadow-[#FFD400]/20 transition-all duration-200 hover:bg-[#FFE04D] hover:shadow-xl hover:shadow-[#FFD400]/20 focus-visible:ring-[#FFD400] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1220] sm:w-60"
                                         >
                                             <a
                                                 href={facebookUrl}
@@ -693,7 +693,7 @@ export default function Welcome({ categories, featuredProducts }: Props) {
                                     <Button
                                         asChild
                                         size="lg"
-                                        className="h-12 rounded-lg bg-[#0B1220] px-6 text-white shadow-lg shadow-[#0B1220]/15 transition-all duration-200 hover:bg-[#1E293B] hover:shadow-xl hover:shadow-[#0B1220]/15 focus-visible:ring-[#0B1220] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F7F5]"
+                                        className="h-12 w-full rounded-lg bg-[#0B1220] px-6 text-white shadow-lg shadow-[#0B1220]/15 transition-all duration-200 hover:bg-[#1E293B] hover:shadow-xl hover:shadow-[#0B1220]/15 focus-visible:ring-[#0B1220] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F7F5] sm:w-60"
                                     >
                                         <a
                                             href={facebookUrl}
@@ -711,7 +711,7 @@ export default function Welcome({ categories, featuredProducts }: Props) {
                                         asChild
                                         size="lg"
                                         variant="outline"
-                                        className="h-12 rounded-lg border-black/10 bg-white/80 px-6 text-[#0B1220] shadow-sm backdrop-blur transition-all duration-200 hover:border-black/20 hover:bg-white hover:shadow-md focus-visible:ring-[#0B1220] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F7F5]"
+                                        className="h-12 w-full rounded-lg border-black/10 bg-white/80 px-6 text-[#0B1220] shadow-sm backdrop-blur transition-all duration-200 hover:border-black/20 hover:bg-white hover:shadow-md focus-visible:ring-[#0B1220] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F7F5] sm:w-60"
                                     >
                                         <a href={phoneHref}>
                                             <Phone

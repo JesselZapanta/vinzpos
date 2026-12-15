@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Models\Product;
 use App\Models\SaleItem;
+use App\Models\StockBatch;
 use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -13,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 class StockLedger
 {
     /**
-     * Record a receipt and mark it as its own FIFO batch.
+     * Record a receipt and its FIFO batch.
      */
     public function receive(
         Product $product,
@@ -24,26 +25,31 @@ class StockLedger
         int $referenceId,
         User $user,
         string $notes,
-    ): StockMovement {
+    ): StockBatch {
         return DB::transaction(function () use ($product, $quantity, $unitCost, $unitPrice, $referenceType, $referenceId, $user, $notes) {
             $this->lockProduct((int) $product->id);
+            $receivedAt = now();
 
-            $movement = StockMovement::create([
+            $batch = StockBatch::create([
                 'product_id' => $product->id,
+                'unit_cost' => $unitCost,
+                'unit_price' => $unitPrice,
+                'received_at' => $receivedAt,
+                'notes' => $notes,
+            ]);
+
+            StockMovement::create([
+                'batch_id' => $batch->id,
                 'user_id' => $user->id,
                 'type' => 'purchase_receipt',
                 'quantity' => $quantity,
-                'unit_cost' => $unitCost,
-                'unit_price' => $unitPrice,
                 'reference_type' => $referenceType,
                 'reference_id' => $referenceId,
                 'notes' => $notes,
-                'occurred_at' => now(),
+                'occurred_at' => $receivedAt,
             ]);
 
-            $movement->update(['batch_id' => $movement->id]);
-
-            return $movement;
+            return $batch;
         });
     }
 
@@ -77,13 +83,10 @@ class StockLedger
                 }
 
                 StockMovement::create([
-                    'product_id' => $product->id,
+                    'batch_id' => $batch->batch_id,
                     'user_id' => $user->id,
                     'type' => 'sale',
                     'quantity' => -$take,
-                    'unit_cost' => $batch->unit_cost,
-                    'unit_price' => $batch->unit_price,
-                    'batch_id' => $batch->batch_id,
                     'sale_item_id' => $saleItem->id,
                     'reference_type' => 'sale',
                     'reference_id' => $saleItem->sale_id,
@@ -139,7 +142,7 @@ class StockLedger
                 ->where('type', 'sale')
                 ->where('quantity', '<', 0)
                 ->orderBy('id')
-                ->get(['batch_id', 'quantity', 'unit_cost', 'unit_price']);
+                ->get(['batch_id', 'quantity']);
 
             foreach ($consumed as $movement) {
                 if ($remaining <= 0) {
@@ -156,13 +159,10 @@ class StockLedger
                 $take = min($remaining, $available);
 
                 StockMovement::create([
-                    'product_id' => $saleItem->product_id,
+                    'batch_id' => $movement->batch_id,
                     'user_id' => $user->id,
                     'type' => $referenceType === 'void_reversal' ? 'void_reversal' : 'return',
                     'quantity' => $take,
-                    'unit_cost' => $movement->unit_cost,
-                    'unit_price' => $movement->unit_price,
-                    'batch_id' => $movement->batch_id,
                     'sale_item_id' => $saleItem->id,
                     'reference_type' => $referenceType,
                     'reference_id' => $referenceId,
@@ -198,17 +198,14 @@ class StockLedger
                 ->where('type', 'void_reversal')
                 ->where('quantity', '>', 0)
                 ->orderBy('id')
-                ->get(['batch_id', 'quantity', 'unit_cost', 'unit_price']);
+                ->get(['batch_id', 'quantity']);
 
             foreach ($restored as $movement) {
                 StockMovement::create([
-                    'product_id' => $saleItem->product_id,
+                    'batch_id' => $movement->batch_id,
                     'user_id' => $user->id,
                     'type' => 'void_reversal',
                     'quantity' => -abs((int) $movement->quantity),
-                    'unit_cost' => $movement->unit_cost,
-                    'unit_price' => $movement->unit_price,
-                    'batch_id' => $movement->batch_id,
                     'sale_item_id' => $saleItem->id,
                     'reference_type' => 'sale',
                     'reference_id' => $referenceId,
@@ -220,13 +217,13 @@ class StockLedger
     }
 
     /**
-     * Reprice only the receipt batches that still have stock remaining.
+     * Reprice only the batches that still have stock remaining.
      */
     public function repriceOpenBatches(int $productId, float $unitPrice): void
     {
         $batchIds = DB::table('stock_movements as m')
-            ->join('stock_movements as b', 'b.id', '=', 'm.batch_id')
-            ->where('m.product_id', $productId)
+            ->join('stock_batches as b', 'b.id', '=', 'm.batch_id')
+            ->where('b.product_id', $productId)
             ->select('m.batch_id')
             ->groupBy('m.batch_id')
             ->havingRaw('SUM(m.quantity) > 0')
@@ -237,7 +234,7 @@ class StockLedger
             return;
         }
 
-        DB::table('stock_movements')
+        DB::table('stock_batches')
             ->whereIn('id', $batchIds)
             ->update(['unit_price' => $unitPrice]);
     }
@@ -267,13 +264,12 @@ class StockLedger
     {
         $this->lockProduct($productId);
 
-        $isReceipt = DB::table('stock_movements')
-            ->where('id', $batchId)
+        $batch = StockBatch::query()
+            ->whereKey($batchId)
             ->where('product_id', $productId)
-            ->whereColumn('id', 'batch_id')
-            ->exists();
+            ->first();
 
-        if (! $isReceipt) {
+        if (! $batch) {
             throw ValidationException::withMessages([
                 'batch_prices' => 'The selected batch does not belong to this product.',
             ]);
@@ -289,9 +285,7 @@ class StockLedger
             ]);
         }
 
-        DB::table('stock_movements')
-            ->where('id', $batchId)
-            ->update(['unit_price' => $unitPrice]);
+        $batch->update(['unit_price' => $unitPrice]);
     }
 
     /**
@@ -310,6 +304,17 @@ class StockLedger
             ->all();
     }
 
+    /**
+     * Current on-hand quantity for a product across all batches.
+     */
+    public function onHand(int $productId): int
+    {
+        return (int) DB::table('stock_movements')
+            ->join('stock_batches', 'stock_batches.id', '=', 'stock_movements.batch_id')
+            ->where('stock_batches.product_id', $productId)
+            ->sum('stock_movements.quantity');
+    }
+
     private function lockProduct(int $productId): void
     {
         Product::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
@@ -321,13 +326,12 @@ class StockLedger
     private function openBatches(int $productId)
     {
         return DB::table('stock_movements as m')
-            ->join('stock_movements as b', 'b.id', '=', 'm.batch_id')
-            ->where('m.product_id', $productId)
-            ->whereNotNull('m.batch_id')
-            ->selectRaw('m.batch_id, SUM(m.quantity) remaining, b.unit_cost, b.unit_price, b.occurred_at')
-            ->groupBy('m.batch_id', 'b.unit_cost', 'b.unit_price', 'b.occurred_at')
+            ->join('stock_batches as b', 'b.id', '=', 'm.batch_id')
+            ->where('b.product_id', $productId)
+            ->selectRaw('m.batch_id, SUM(m.quantity) remaining, b.unit_cost, b.unit_price, b.received_at as occurred_at')
+            ->groupBy('m.batch_id', 'b.unit_cost', 'b.unit_price', 'b.received_at')
             ->havingRaw('SUM(m.quantity) > 0')
-            ->orderBy('b.occurred_at')
+            ->orderBy('b.received_at')
             ->orderBy('m.batch_id')
             ->get();
     }

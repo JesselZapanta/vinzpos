@@ -113,23 +113,33 @@ class PurchaseOrderSeeder extends Seeder
                     }
 
                     $exists = DB::table('stock_movements')
-                        ->where('reference_type', 'purchase_order')
-                        ->where('reference_id', $order->id)
-                        ->where('product_id', $product->id)
+                        ->join('stock_batches', 'stock_batches.id', '=', 'stock_movements.batch_id')
+                        ->where('stock_movements.reference_type', 'purchase_order')
+                        ->where('stock_movements.reference_id', $order->id)
+                        ->where('stock_batches.product_id', $product->id)
                         ->exists();
 
                     if (! $exists) {
-                        DB::table('stock_movements')->insert([
+                        $receivedAt = $order->received_at ?? now();
+                        $batchId = DB::table('stock_batches')->insertGetId([
                             'product_id' => $product->id,
+                            'unit_cost' => $item['unit_cost'],
+                            'unit_price' => $product->selling_price,
+                            'received_at' => $receivedAt,
+                            'notes' => 'Received via '.$order->po_number,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+
+                        DB::table('stock_movements')->insert([
+                            'batch_id' => $batchId,
                             'user_id' => $userId,
                             'type' => 'purchase_receipt',
                             'quantity' => $item['quantity'],
-                            'unit_cost' => $item['unit_cost'],
-                            'unit_price' => $product->selling_price,
                             'reference_type' => 'purchase_order',
                             'reference_id' => $order->id,
                             'notes' => 'Received via '.$order->po_number,
-                            'occurred_at' => $order->received_at ?? now(),
+                            'occurred_at' => $receivedAt,
                             'created_at' => now(),
                             'updated_at' => now(),
                         ]);
@@ -151,7 +161,8 @@ class PurchaseOrderSeeder extends Seeder
             : (int) substr($latestPoNumber, -4);
 
         $productsWithoutStock = DB::table('products')
-            ->leftJoin('stock_movements', 'stock_movements.product_id', '=', 'products.id')
+            ->leftJoin('stock_batches', 'stock_batches.product_id', '=', 'products.id')
+            ->leftJoin('stock_movements', 'stock_movements.batch_id', '=', 'stock_batches.id')
             ->select('products.id', 'products.reorder_level', 'products.cost_price', 'products.selling_price')
             ->selectRaw('COALESCE(SUM(stock_movements.quantity), 0) as on_hand')
             ->groupBy('products.id', 'products.reorder_level', 'products.cost_price', 'products.selling_price')
@@ -205,19 +216,28 @@ class PurchaseOrderSeeder extends Seeder
                     );
 
                     $movementExists = DB::table('stock_movements')
-                        ->where('reference_type', 'purchase_order')
-                        ->where('reference_id', $orderId)
-                        ->where('product_id', $product->id)
+                        ->join('stock_batches', 'stock_batches.id', '=', 'stock_movements.batch_id')
+                        ->where('stock_movements.reference_type', 'purchase_order')
+                        ->where('stock_movements.reference_id', $orderId)
+                        ->where('stock_batches.product_id', $product->id)
                         ->exists();
 
                     if (! $movementExists) {
-                        DB::table('stock_movements')->insert([
+                        $batchId = DB::table('stock_batches')->insertGetId([
                             'product_id' => $product->id,
+                            'unit_cost' => $product->cost_price,
+                            'unit_price' => $product->selling_price,
+                            'received_at' => $now,
+                            'notes' => 'Received via '.$poNumber,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ]);
+
+                        DB::table('stock_movements')->insert([
+                            'batch_id' => $batchId,
                             'user_id' => $userId,
                             'type' => 'purchase_receipt',
                             'quantity' => $quantity,
-                            'unit_cost' => $product->cost_price,
-                            'unit_price' => $product->selling_price,
                             'reference_type' => 'purchase_order',
                             'reference_id' => $orderId,
                             'notes' => 'Received via '.$poNumber,
@@ -234,10 +254,5 @@ class PurchaseOrderSeeder extends Seeder
             ['document_type' => 'PO', 'period' => $period],
             ['last_number' => $lastNumber, 'updated_at' => now(), 'created_at' => now()],
         );
-
-        DB::table('stock_movements')
-            ->whereNull('batch_id')
-            ->whereIn('type', ['opening', 'purchase_receipt', 'adjustment_in'])
-            ->update(['batch_id' => DB::raw('id')]);
     }
 }

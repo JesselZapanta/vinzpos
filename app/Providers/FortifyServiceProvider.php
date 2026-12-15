@@ -67,9 +67,10 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::registerView(fn () => Inertia::render('auth/register', [
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-        ]));
+        // Registration is disabled; there is no register route to render.
+        // Fortify::registerView(fn () => Inertia::render('auth/register', [
+        //     'passwordRules' => Password::defaults()->toPasswordRulesString(),
+        // ]));
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
 

@@ -103,10 +103,10 @@ test('receiving captures the confirmed selling price in the batch and product', 
 
     $movement = StockMovement::query()
         ->where('type', 'purchase_receipt')
-        ->where('product_id', $product->id)
+        ->whereHas('batch', fn ($query) => $query->where('product_id', $product->id))
         ->firstOrFail();
 
-    expect((float) $movement->unit_price)->toBe(85000.0)
-        ->and((int) $movement->batch_id)->toBe((int) $movement->id)
-        ->and((int) $movement->quantity)->toBe(3);
+    expect((float) $movement->batch->unit_price)->toBe(85000.0)
+        ->and((int) $movement->quantity)->toBe(3)
+        ->and((int) $movement->batch->product_id)->toBe((int) $product->id);
 });

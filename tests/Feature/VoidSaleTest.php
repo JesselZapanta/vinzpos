@@ -195,17 +195,21 @@ test('admin can void a sale and reverse its stock without deleting records', fun
     $this->assertDatabaseHas('sale_items', ['id' => $item->id]);
     $this->assertDatabaseHas('payments', ['sale_id' => $sale->id]);
 
-    $this->assertDatabaseHas('stock_movements', [
+    $movement = StockMovement::query()
+        ->where('user_id', $admin->id)
+        ->where('type', 'void_reversal')
+        ->where('quantity', 2)
+        ->where('reference_type', 'void_reversal')
+        ->where('reference_id', $sale->id)
+        ->firstOrFail();
+
+    $this->assertDatabaseHas('stock_batches', [
+        'id' => $movement->batch_id,
         'product_id' => $item->product_id,
-        'user_id' => $admin->id,
-        'type' => 'void_reversal',
-        'quantity' => 2,
-        'reference_type' => 'void_reversal',
-        'reference_id' => $sale->id,
     ]);
 
     $onHand = StockMovement::query()
-        ->where('product_id', $item->product_id)
+        ->whereHas('batch', fn ($query) => $query->where('product_id', $item->product_id))
         ->sum('quantity');
 
     expect($onHand)->toBe(10);
@@ -283,7 +287,7 @@ test('admin can reverse a void and deduct the restored stock', function () {
     expect($movements->pluck('quantity')->all())->toBe([2, -2]);
 
     $onHand = StockMovement::query()
-        ->where('product_id', $item->product_id)
+        ->whereHas('batch', fn ($query) => $query->where('product_id', $item->product_id))
         ->sum('quantity');
 
     expect($onHand)->toBe(8);

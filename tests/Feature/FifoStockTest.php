@@ -98,7 +98,7 @@ test('sale consumes the oldest FIFO batch first', function () {
     $new = $ledger->receive($product, 5, 4500, 5000, 'purchase_order', 2, $user, 'New lot');
 
     $sale = fifoSale($product, $user);
-    $ledger->consume($product, 1, $sale->items()->first(), $user, "Sold via {$sale->invoice_number}");
+    $allocations = $ledger->consume($product, 1, $sale->items()->first(), $user, "Sold via {$sale->invoice_number}");
 
     $movement = StockMovement::query()
         ->where('type', 'sale')
@@ -106,7 +106,7 @@ test('sale consumes the oldest FIFO batch first', function () {
         ->firstOrFail();
 
     expect((int) $movement->batch_id)->toBe($old->id)
-        ->and((float) $movement->unit_cost)->toBe(4000.0)
+        ->and($allocations[0]['unit_cost'])->toBe(4000.0)
         ->and(fifoBatchRemaining($old->id))->toBe(2)
         ->and(fifoBatchRemaining($new->id))->toBe(5);
 });
@@ -131,7 +131,7 @@ test('sale spanning two batches writes one movement per batch', function () {
     expect($movements)->toHaveCount(2)
         ->and($movements->pluck('quantity')->all())->toBe([-3, -1])
         ->and($movements->pluck('batch_id')->map(fn ($id) => (int) $id)->all())->toBe([$old->id, $new->id])
-        ->and($movements->pluck('unit_cost')->map(fn ($cost) => (float) $cost)->all())->toBe([4000.0, 4500.0])
+        ->and($movements->map(fn ($movement) => (float) $movement->batch->unit_cost)->all())->toBe([4000.0, 4500.0])
         ->and(fifoBatchRemaining($old->id))->toBe(0)
         ->and(fifoBatchRemaining($new->id))->toBe(4);
 });
@@ -169,7 +169,7 @@ test('return restores units to the original batch and cost', function () {
     $returned = StockMovement::query()->where('type', 'return')->firstOrFail();
 
     expect((int) $returned->batch_id)->toBe($old->id)
-        ->and((float) $returned->unit_cost)->toBe(4000.0)
+        ->and((float) $returned->batch->unit_cost)->toBe(4000.0)
         ->and(fifoBatchRemaining($old->id))->toBe(2);
 });
 
@@ -228,8 +228,12 @@ test('stock on hand still equals sum of batch remainders', function () {
     $sale = fifoSale($product, $user, 4);
     $ledger->consume($product, 4, $sale->items()->first(), $user, "Sold via {$sale->invoice_number}");
 
-    $onHand = (int) StockMovement::query()->where('product_id', $product->id)->sum('quantity');
-    $batches = (int) StockMovement::query()->where('product_id', $product->id)->whereNotNull('batch_id')->sum('quantity');
+    $onHand = (int) StockMovement::query()
+        ->whereHas('batch', fn ($query) => $query->where('product_id', $product->id))
+        ->sum('quantity');
+    $batches = (int) StockMovement::query()
+        ->whereHas('batch', fn ($query) => $query->where('product_id', $product->id))
+        ->sum('quantity');
 
     expect($onHand)->toBe(4)
         ->and($batches)->toBe($onHand);
@@ -305,7 +309,7 @@ test('checkout splits a mixed price sale into one line per price tier', function
         ->and(fifoBatchRemaining($new->id))->toBe(2);
 
     $movements = StockMovement::query()->where('type', 'sale')->orderBy('id')->get();
-    expect($movements->pluck('unit_price')->map(fn ($price) => (float) $price)->all())->toBe([40000.0, 45000.0]);
+    expect($movements->map(fn ($movement) => (float) $movement->batch->unit_price)->all())->toBe([40000.0, 45000.0]);
 });
 
 test('POS index exposes FIFO price tiers for a product', function () {
@@ -326,21 +330,23 @@ test('POS index exposes FIFO price tiers for a product', function () {
 
 test('repricing open batches updates remaining stock but not sold history', function () {
     $user = fifoUser('fifo-reprice@example.com', 1);
+    fifoStore();
     $product = fifoProduct($user);
     $product->update(['selling_price' => 30500]);
 
     $ledger = app(StockLedger::class);
     $batch = $ledger->receive($product, 3, 25000, 30500, 'purchase_order', 1, $user, 'Old lot');
 
-    $sale = fifoSale($product, $user);
-    $ledger->consume($product, 1, $sale->items()->first(), $user, "Sold via {$sale->invoice_number}");
+    $sale = app(CreateSale::class)->handle([
+        'items' => [['product_id' => $product->id, 'quantity' => 1]],
+        'payment_method' => 'cash',
+    ], $user);
+    $soldItem = $sale->items->firstOrFail();
 
     $ledger->repriceOpenBatches((int) $product->id, 45000);
 
-    $sold = StockMovement::query()->where('type', 'sale')->firstOrFail();
-
     expect((float) $batch->fresh()->unit_price)->toBe(45000.0)
-        ->and((float) $sold->unit_price)->toBe(30500.0)
+        ->and((float) $soldItem->fresh()->unit_price)->toBe(30500.0)
         ->and($ledger->priceTiers((int) $product->id)[0]['unit_price'])->toBe(45000.0);
 });
 

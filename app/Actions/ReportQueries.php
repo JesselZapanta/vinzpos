@@ -108,10 +108,11 @@ class ReportQueries
             ->groupBy('return_items.sale_item_id');
 
         $costs = DB::table('stock_movements')
-            ->where('type', 'sale')
-            ->whereNotNull('sale_item_id')
-            ->selectRaw('sale_item_id, SUM(ABS(quantity) * unit_cost) cost')
-            ->groupBy('sale_item_id');
+            ->join('stock_batches', 'stock_batches.id', '=', 'stock_movements.batch_id')
+            ->where('stock_movements.type', 'sale')
+            ->whereNotNull('stock_movements.sale_item_id')
+            ->selectRaw('stock_movements.sale_item_id, SUM(ABS(stock_movements.quantity) * stock_batches.unit_cost) cost')
+            ->groupBy('stock_movements.sale_item_id');
 
         return DB::table('sale_items')
             ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
@@ -199,9 +200,8 @@ class ReportQueries
     public function inventory(): array
     {
         $row = DB::table('stock_movements as m')
-            ->join('stock_movements as batch', 'batch.id', '=', 'm.batch_id')
-            ->join('products as p', 'p.id', '=', 'm.product_id')
-            ->whereNotNull('m.batch_id')
+            ->join('stock_batches as batch', 'batch.id', '=', 'm.batch_id')
+            ->join('products as p', 'p.id', '=', 'batch.product_id')
             ->selectRaw('COUNT(DISTINCT p.id) products, COALESCE(SUM(m.quantity), 0) units, COALESCE(SUM(m.quantity * batch.unit_cost), 0) cost_value, COALESCE(SUM(m.quantity * p.selling_price), 0) selling_value')
             ->first();
 
@@ -222,11 +222,12 @@ class ReportQueries
             ->select('products.id', 'products.name', 'products.sku', 'products.reorder_level')
             ->selectSub(
                 DB::table('stock_movements')
-                    ->selectRaw('COALESCE(SUM(quantity), 0)')
-                    ->whereColumn('stock_movements.product_id', 'products.id'),
+                    ->join('stock_batches', 'stock_batches.id', '=', 'stock_movements.batch_id')
+                    ->selectRaw('COALESCE(SUM(stock_movements.quantity), 0)')
+                    ->whereColumn('stock_batches.product_id', 'products.id'),
                 'on_hand',
             )
-            ->whereRaw('(SELECT COALESCE(SUM(quantity), 0) FROM stock_movements WHERE stock_movements.product_id = products.id) <= products.reorder_level')
+            ->whereRaw('(SELECT COALESCE(SUM(stock_movements.quantity), 0) FROM stock_movements INNER JOIN stock_batches ON stock_batches.id = stock_movements.batch_id WHERE stock_batches.product_id = products.id) <= products.reorder_level')
             ->orderBy('products.name')
             ->get()
             ->map(fn ($row) => [
@@ -245,9 +246,9 @@ class ReportQueries
     public function stockMovements(string $from, string $to, ?int $productId, ?string $type): array
     {
         return DB::table('stock_movements')
-            ->leftJoin('products', 'products.id', '=', 'stock_movements.product_id')
+            ->join('stock_batches as batch', 'batch.id', '=', 'stock_movements.batch_id')
+            ->leftJoin('products', 'products.id', '=', 'batch.product_id')
             ->leftJoin('users', 'users.id', '=', 'stock_movements.user_id')
-            ->leftJoin('stock_movements as batch', 'batch.id', '=', 'stock_movements.batch_id')
             ->select(
                 'stock_movements.id',
                 'stock_movements.occurred_at',
@@ -265,7 +266,7 @@ class ReportQueries
             )
             ->when($from !== '', fn ($query) => $query->whereDate('stock_movements.occurred_at', '>=', $from))
             ->when($to !== '', fn ($query) => $query->whereDate('stock_movements.occurred_at', '<=', $to))
-            ->when($productId !== null, fn ($query) => $query->where('stock_movements.product_id', $productId))
+            ->when($productId !== null, fn ($query) => $query->where('batch.product_id', $productId))
             ->when($type !== null && $type !== '', fn ($query) => $query->where('stock_movements.type', $type))
             ->orderByDesc('stock_movements.occurred_at')
             ->orderByDesc('stock_movements.id')
@@ -325,7 +326,8 @@ class ReportQueries
     public function recentMovements(int $limit = 10): array
     {
         return DB::table('stock_movements')
-            ->leftJoin('products', 'products.id', '=', 'stock_movements.product_id')
+            ->join('stock_batches as batch', 'batch.id', '=', 'stock_movements.batch_id')
+            ->leftJoin('products', 'products.id', '=', 'batch.product_id')
             ->select(
                 'stock_movements.id',
                 'stock_movements.type',

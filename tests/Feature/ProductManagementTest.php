@@ -4,6 +4,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Role;
+use App\Models\StockBatch;
 use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -61,12 +62,17 @@ test('admin can filter products by category, brand, and status with directory st
     $lowStock = productDirectoryProduct($peripherals, 'Low Stock Keyboard', true, 5, $logitech);
     $inactive = productDirectoryProduct($storage, 'Retired Drive', false, 0, $brand);
 
-    StockMovement::create([
+    $inStockBatch = StockBatch::create([
         'product_id' => $inStock->id,
-        'type' => 'opening',
-        'quantity' => 10,
         'unit_cost' => 100,
         'unit_price' => 150,
+        'received_at' => now(),
+    ]);
+
+    StockMovement::create([
+        'batch_id' => $inStockBatch->id,
+        'type' => 'opening',
+        'quantity' => 10,
         'occurred_at' => now(),
     ]);
 
@@ -102,12 +108,17 @@ test('a product used in stock movements cannot be deleted', function () {
     $used = productDirectoryProduct($category, 'Used Product', true, 0);
     $unused = productDirectoryProduct($category, 'Unused Product', true, 0);
 
-    StockMovement::create([
+    $batch = StockBatch::create([
         'product_id' => $used->id,
-        'type' => 'opening',
-        'quantity' => 5,
         'unit_cost' => 100,
         'unit_price' => 150,
+        'received_at' => now(),
+    ]);
+
+    StockMovement::create([
+        'batch_id' => $batch->id,
+        'type' => 'opening',
+        'quantity' => 5,
         'occurred_at' => now(),
     ]);
 

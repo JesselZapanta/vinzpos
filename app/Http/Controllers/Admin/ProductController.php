@@ -53,12 +53,13 @@ class ProductController extends Controller
         $products = Product::query()
             ->with(['category:id,name', 'brand:id,name'])
             ->addSelect([
-                'on_hand' => StockMovement::select(DB::raw('COALESCE(SUM(quantity), 0)'))
-                    ->whereColumn('stock_movements.product_id', 'products.id'),
+                'on_hand' => StockMovement::select(DB::raw('COALESCE(SUM(stock_movements.quantity), 0)'))
+                    ->join('stock_batches', 'stock_batches.id', '=', 'stock_movements.batch_id')
+                    ->whereColumn('stock_batches.product_id', 'products.id'),
                 'has_references' => DB::raw(
                     '(EXISTS(SELECT 1 FROM sale_items WHERE sale_items.product_id = products.id)'
                     .' OR EXISTS(SELECT 1 FROM purchase_order_items WHERE purchase_order_items.product_id = products.id)'
-                    .' OR EXISTS(SELECT 1 FROM stock_movements WHERE stock_movements.product_id = products.id)) as has_references',
+                    .' OR EXISTS(SELECT 1 FROM stock_batches WHERE stock_batches.product_id = products.id)) as has_references',
                 ),
             ])
             ->withCasts([
@@ -88,7 +89,7 @@ class ProductController extends Controller
             ->where('status', true)
             ->where('reorder_level', '>', 0)
             ->whereRaw(
-                '(SELECT COALESCE(SUM(quantity), 0) FROM stock_movements WHERE stock_movements.product_id = products.id) <= products.reorder_level',
+                '(SELECT COALESCE(SUM(stock_movements.quantity), 0) FROM stock_movements INNER JOIN stock_batches ON stock_batches.id = stock_movements.batch_id WHERE stock_batches.product_id = products.id) <= products.reorder_level',
             )
             ->count();
 
@@ -179,7 +180,7 @@ class ProductController extends Controller
     {
         $product = Product::findOrFail($id);
 
-        $tables = ['sale_items', 'purchase_order_items', 'stock_movements'];
+        $tables = ['sale_items', 'purchase_order_items', 'stock_batches'];
 
         foreach ($tables as $table) {
 

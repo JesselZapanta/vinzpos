@@ -26,8 +26,9 @@ class PosController extends Controller
             ->where('status', true)
             ->addSelect([
                 'on_hand' => DB::table('stock_movements')
-                    ->selectRaw('COALESCE(SUM(quantity), 0)')
-                    ->whereColumn('stock_movements.product_id', 'products.id'),
+                    ->join('stock_batches', 'stock_batches.id', '=', 'stock_movements.batch_id')
+                    ->selectRaw('COALESCE(SUM(stock_movements.quantity), 0)')
+                    ->whereColumn('stock_batches.product_id', 'products.id'),
             ])
             ->withCasts(['on_hand' => 'integer'])
             ->when($search !== '', function ($query) use ($search) {

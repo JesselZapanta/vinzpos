@@ -1,0 +1,259 @@
+%% Vinz POS - Entity Relationship Diagram
+%% Source: vinzpos.sql (MariaDB 10.11)
+%% Mermaid source for Mermaid viewers and documentation.
+%% Framework tables excluded: cache, cache_locks, jobs, job_batches, failed_jobs, migrations, password_reset_tokens, sessions.
+%% Layout: default top-to-bottom; parent entities are declared before their children.
+%% Cardinality: PARENT ||--o{ CHILD means one parent and zero or more children; the crow's foot is on the child.
+%% Fork orientation follows the connector: horizontal lines get vertical forks, vertical lines get horizontal forks.
+%% For draw.io editing, open vinzpos-erd.drawio instead of importing this Mermaid; draw.io can flatten ER markers on import.
+
+erDiagram
+    ROLES {
+        bigint id PK
+        varchar name UK
+        varchar slug UK
+        varchar description "nullable"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    USERS {
+        bigint id PK
+        varchar first_name
+        varchar middle_name "nullable"
+        varchar last_name
+        varchar suffix "nullable"
+        bigint role_id FK "logical FK"
+        varchar email UK
+        timestamp email_verified_at "nullable"
+        varchar password
+        text two_factor_secret "nullable"
+        text two_factor_recovery_codes "nullable"
+        timestamp two_factor_confirmed_at "nullable"
+        varchar remember_token "nullable"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+        tinyint status
+    }
+    PASSKEYS {
+        bigint id PK
+        bigint user_id FK
+        varchar name
+        varchar credential_id UK
+        longtext credential
+        timestamp last_used_at "nullable"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    CATEGORIES {
+        bigint id PK
+        varchar name UK
+        varchar description "nullable"
+        tinyint status
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    BRANDS {
+        bigint id PK
+        varchar name UK
+        varchar description "nullable"
+        varchar photo "nullable"
+        tinyint status
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    PRODUCTS {
+        bigint id PK
+        varchar sku UK
+        varchar barcode UK
+        varchar name
+        bigint category_id FK
+        bigint brand_id FK "nullable"
+        text description "nullable"
+        varchar photo "nullable"
+        varchar unit
+        decimal cost_price
+        decimal selling_price
+        int reorder_level
+        tinyint status
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    STOCK_BATCHES {
+        bigint id PK
+        bigint product_id FK
+        decimal unit_cost
+        decimal unit_price
+        timestamp received_at
+        varchar notes "nullable"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    CUSTOMERS {
+        bigint id PK
+        varchar first_name "nullable"
+        varchar last_name "nullable"
+        varchar tin "nullable"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    SALES {
+        bigint id PK
+        varchar invoice_number UK
+        bigint cashier_id FK
+        bigint customer_id FK "nullable"
+        enum status
+        decimal subtotal "derived"
+        decimal discount_total "derived"
+        decimal tax_total "derived"
+        decimal total "derived"
+        varchar notes "nullable"
+        timestamp sold_at
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    SALE_ITEMS {
+        bigint id PK
+        bigint sale_id FK
+        bigint product_id FK
+        varchar product_name "snapshot"
+        varchar sku "snapshot"
+        int quantity
+        decimal unit_price
+        decimal discount_amount
+        decimal line_total "derived"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    PAYMENTS {
+        bigint id PK
+        bigint sale_id FK
+        enum method
+        decimal amount
+        varchar reference_number "nullable"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    RETURNS {
+        bigint id PK
+        varchar return_number UK
+        bigint sale_id FK
+        bigint user_id FK
+        text reason
+        decimal total_refund "snapshot"
+        timestamp returned_at
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    RETURN_ITEMS {
+        bigint id PK
+        bigint return_id FK, UK
+        bigint sale_item_id FK, UK
+        int quantity
+        decimal line_refund "derived"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    SUPPLIERS {
+        bigint id PK
+        varchar name UK
+        varchar contact_first_name "nullable"
+        varchar contact_last_name "nullable"
+        varchar phone "nullable"
+        varchar email "nullable"
+        varchar address_line1 "nullable"
+        varchar address_line2 "nullable"
+        varchar city "nullable"
+        varchar province "nullable"
+        varchar postal_code "nullable"
+        varchar country "nullable"
+        text notes "nullable"
+        tinyint status
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    PURCHASE_ORDERS {
+        bigint id PK
+        varchar po_number UK
+        bigint supplier_id FK
+        bigint user_id FK
+        enum status
+        timestamp ordered_at "nullable"
+        timestamp received_at "nullable"
+        text notes "nullable"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    PURCHASE_ORDER_ITEMS {
+        bigint id PK
+        bigint purchase_order_id FK, UK
+        bigint product_id FK, UK
+        int quantity
+        decimal unit_cost
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    STOCK_MOVEMENTS {
+        bigint id PK
+        bigint batch_id FK
+        bigint sale_item_id FK "nullable"
+        bigint user_id FK "nullable"
+        enum type
+        int quantity
+        varchar reference_type "nullable"
+        bigint reference_id "nullable"
+        varchar notes "nullable"
+        timestamp occurred_at
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    STORE_SETTINGS {
+        bigint id PK
+        varchar store_name
+        varchar address_line1 "nullable"
+        varchar address_line2 "nullable"
+        varchar city "nullable"
+        varchar province "nullable"
+        varchar postal_code "nullable"
+        varchar country "nullable"
+        varchar phone "nullable"
+        varchar email "nullable"
+        varchar tin "nullable"
+        varchar currency
+        decimal tax_rate
+        tinyint prices_include_tax
+        varchar receipt_footer "nullable"
+        varchar invoice_prefix
+        varchar return_prefix
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    DOCUMENT_SEQUENCES {
+        bigint id PK
+        varchar document_type UK
+        varchar period UK
+        int last_number
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+
+    ROLES ||--o{ USERS : "role_id (logical)"
+    USERS ||--o{ PASSKEYS : "user_id"
+    BRANDS |o--o{ PRODUCTS : "brand_id"
+    CATEGORIES ||--o{ PRODUCTS : "category_id"
+    PRODUCTS ||--o{ STOCK_BATCHES : "product_id"
+    USERS ||--o{ SALES : "cashier_id"
+    CUSTOMERS |o--o{ SALES : "customer_id"
+    PRODUCTS ||--o{ SALE_ITEMS : "product_id"
+    SALES ||--o{ SALE_ITEMS : "sale_id"
+    SALES ||--o{ PAYMENTS : "sale_id"
+    SALES ||--o{ RETURNS : "sale_id"
+    USERS ||--o{ RETURNS : "user_id"
+    RETURNS ||--o{ RETURN_ITEMS : "return_id"
+    SALE_ITEMS ||--o{ RETURN_ITEMS : "sale_item_id"
+    SUPPLIERS ||--o{ PURCHASE_ORDERS : "supplier_id"
+    USERS ||--o{ PURCHASE_ORDERS : "user_id"
+    PRODUCTS ||--o{ PURCHASE_ORDER_ITEMS : "product_id"
+    PURCHASE_ORDERS ||--o{ PURCHASE_ORDER_ITEMS : "purchase_order_id"
+    STOCK_BATCHES ||--o{ STOCK_MOVEMENTS : "batch_id"
+    SALE_ITEMS |o--o{ STOCK_MOVEMENTS : "sale_item_id"
+    USERS |o--o{ STOCK_MOVEMENTS : "user_id"
