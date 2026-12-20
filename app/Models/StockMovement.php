@@ -13,6 +13,7 @@ class StockMovement extends Model
         'type',
         'quantity',
         'sale_item_id',
+        'service_job_item_id',
         'reference_type',
         'reference_id',
         'notes',
@@ -41,5 +42,13 @@ class StockMovement extends Model
     public function saleItem(): BelongsTo
     {
         return $this->belongsTo(SaleItem::class);
+    }
+
+    /**
+     * @return BelongsTo<ServiceJobItem, $this>
+     */
+    public function serviceJobItem(): BelongsTo
+    {
+        return $this->belongsTo(ServiceJobItem::class);
     }
 }

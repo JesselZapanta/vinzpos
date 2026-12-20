@@ -255,20 +255,38 @@ Single settings record managed by the admin:
 erDiagram
     roles ||--o{ users : assigns
     categories ||--o{ products : classifies
-    brands ||--o{ products : brands
+    brands |o--o{ products : brands
     suppliers ||--o{ purchase_orders : fulfills
     users ||--o{ purchase_orders : creates
     purchase_orders ||--|{ purchase_order_items : contains
     products ||--o{ purchase_order_items : ordered
-    products ||--o{ stock_movements : moves
-    users ||--o{ stock_movements : records
+    products ||--o{ stock_batches : batches
+    stock_batches ||--o{ stock_movements : moves
+    users |o--o{ stock_movements : records
     users ||--o{ sales : cashes
+    customers |o--o{ sales : bills
     sales ||--|{ sale_items : contains
     products ||--o{ sale_items : sold
     sales ||--|{ payments : tendered_by
     sales ||--o{ returns : refunds
+    users ||--o{ returns : processes
     returns ||--|{ return_items : contains
     sale_items ||--o{ return_items : returned_from
+    service_types ||--o{ service_jobs : classifies
+    customers ||--o{ service_jobs : requests
+    users ||--o{ service_jobs : creates
+    service_jobs ||--o{ service_job_assignments : assigned_to
+    users ||--o{ service_job_assignments : technician
+    users ||--o{ service_job_assignments : assigns
+    service_jobs ||--o{ service_job_items : uses
+    products ||--o{ service_job_items : consumed_as
+    users ||--o{ service_job_items : records
+    service_job_items |o--o{ stock_movements : consumes
+    service_jobs ||--o{ service_invoices : billed_on
+    users ||--o{ service_invoices : issues
+    users |o--o{ service_invoices : voids
+    service_invoices ||--|{ service_invoice_items : contains
+    service_job_items |o--o{ service_invoice_items : referenced_by
 ```
 
 ### 6.3 Tables

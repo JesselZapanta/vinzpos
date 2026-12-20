@@ -46,6 +46,28 @@ class UserSeeder extends Seeder
                 'role_id' => 3,
                 'status' => true,
             ],
+            [
+                'first_name' => 'Mark',
+                'middle_name' => 'D',
+                'last_name' => 'Reyes',
+                'suffix' => 'N/A',
+                'email' => 'technician2@vinzpos.com',
+                'email_verified_at' => now(),
+                'password' => bcrypt('password'),
+                'role_id' => 3,
+                'status' => true,
+            ],
+            [
+                'first_name' => 'Anna',
+                'middle_name' => 'L',
+                'last_name' => 'Garcia',
+                'suffix' => 'N/A',
+                'email' => 'technician3@vinzpos.com',
+                'email_verified_at' => now(),
+                'password' => bcrypt('password'),
+                'role_id' => 3,
+                'status' => true,
+            ],
         ];
 
         User::insertOrIgnore($users);

@@ -6,6 +6,7 @@ import {
     BarChart3,
     ClipboardList,
     LayoutGrid,
+    ListChecks,
     Package,
     Receipt,
     RotateCcw,
@@ -14,6 +15,7 @@ import {
     Tags,
     Truck,
     Users,
+    Wrench,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -38,6 +40,8 @@ import {
     reports as adminReports,
     returns as adminReturns,
     salesHistory as adminSalesHistory,
+    serviceJobs as adminServiceJobs,
+    services as adminServices,
     suppliers as adminSuppliers,
     users as adminUsers,
     voidSales as adminVoidSales,
@@ -48,7 +52,14 @@ import {
     reports as cashierReports,
     returns as cashierReturns,
     salesHistory as cashierSalesHistory,
+    serviceBilling as cashierServiceBilling,
 } from '@/routes/cashier';
+import {
+    allJobs as technicianAllJobs,
+    dashboard as technicianDashboard,
+    jobs as technicianJobs,
+    reports as technicianReports,
+} from '@/routes/technician';
 import type { NavItem } from '@/types';
 
 type NavSection = {
@@ -99,6 +110,21 @@ const adminNavSections: NavSection[] = [
                 title: 'Purchase Orders',
                 href: adminPurchaseOrders(),
                 icon: ClipboardList,
+            },
+        ],
+    },
+    {
+        label: 'Service',
+        items: [
+            {
+                title: 'Service Jobs',
+                href: adminServiceJobs(),
+                icon: Wrench,
+            },
+            {
+                title: 'Services',
+                href: adminServices(),
+                icon: ListChecks,
             },
         ],
     },
@@ -166,6 +192,16 @@ const cashierNavSections: NavSection[] = [
         ],
     },
     {
+        label: 'Service',
+        items: [
+            {
+                title: 'Service Billing',
+                href: cashierServiceBilling(),
+                icon: Wrench,
+            },
+        ],
+    },
+    {
         label: 'Sales',
         items: [
             {
@@ -192,11 +228,59 @@ const cashierNavSections: NavSection[] = [
     },
 ];
 
+const technicianNavSections: NavSection[] = [
+    {
+        label: 'Overview',
+        items: [
+            {
+                title: 'Dashboard',
+                href: technicianDashboard(),
+                icon: LayoutGrid,
+            },
+        ],
+    },
+    {
+        label: 'Work',
+        items: [
+            {
+                title: 'My Jobs',
+                href: technicianJobs(),
+                icon: ClipboardList,
+            },
+            {
+                title: 'All Jobs',
+                href: technicianAllJobs(),
+                icon: ListChecks,
+            },
+        ],
+    },
+    {
+        label: 'Insights',
+        items: [
+            {
+                title: 'Reports',
+                href: technicianReports(),
+                icon: BarChart3,
+            },
+        ],
+    },
+];
+
 export function AppSidebar() {
     const { auth } = usePage().props;
-    const isAdmin = auth.user?.role?.slug === 'admin';
-    const navSections = isAdmin ? adminNavSections : cashierNavSections;
-    const dashboardHref = isAdmin ? adminDashboard() : cashierDashboard();
+    const roleSlug = auth.user?.role?.slug;
+    const isAdmin = roleSlug === 'admin';
+    const isCashier = roleSlug === 'cashier';
+    const navSections = isAdmin
+        ? adminNavSections
+        : isCashier
+          ? cashierNavSections
+          : technicianNavSections;
+    const dashboardHref = isAdmin
+        ? adminDashboard()
+        : isCashier
+          ? cashierDashboard()
+          : technicianDashboard();
 
     return (
         <Sidebar collapsible="icon" variant="inset">

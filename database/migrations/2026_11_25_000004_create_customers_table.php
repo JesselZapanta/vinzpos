@@ -13,6 +13,7 @@ return new class extends Migration
             $table->string('first_name', 100)->nullable();
             $table->string('last_name', 100)->nullable();
             $table->string('tin', 30)->nullable();
+            $table->string('contact', 100)->nullable();
             $table->timestamps();
         });
     }

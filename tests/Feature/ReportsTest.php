@@ -8,6 +8,11 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SaleReturn;
+use App\Models\ServiceInvoice;
+use App\Models\ServiceInvoiceItem;
+use App\Models\ServiceJob;
+use App\Models\ServiceJobAssignment;
+use App\Models\ServiceType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -116,6 +121,73 @@ function reportsReturn(Sale $sale, User $user, int $quantity = 1): void
         $return->id,
         "Returned via {$return->return_number}",
     );
+}
+
+function reportsServiceJob(
+    User $admin,
+    Customer $customer,
+    string $number,
+    string $status = 'scheduled',
+    ?User $technician = null,
+): ServiceJob {
+    $type = ServiceType::firstOrCreate(
+        ['name' => 'Report Service'],
+        ['status' => true],
+    );
+
+    $job = ServiceJob::create([
+        'job_number' => $number,
+        'customer_id' => $customer->id,
+        'service_type_id' => $type->id,
+        'title' => 'Service job '.$number,
+        'priority' => 'normal',
+        'status' => $status,
+        'scheduled_at' => now()->addDay(),
+        'created_by' => $admin->id,
+    ]);
+
+    if ($technician) {
+        ServiceJobAssignment::create([
+            'service_job_id' => $job->id,
+            'technician_id' => $technician->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+            'released_at' => null,
+            'notes' => null,
+        ]);
+    }
+
+    return $job;
+}
+
+function reportsServiceInvoice(
+    ServiceJob $job,
+    User $cashier,
+    string $number,
+    float $amount,
+    string $status = 'issued',
+): ServiceInvoice {
+    $invoice = ServiceInvoice::create([
+        'invoice_number' => $number,
+        'service_job_id' => $job->id,
+        'cashier_id' => $cashier->id,
+        'status' => $status,
+        'billed_at' => now(),
+        'voided_at' => $status === 'void' ? now() : null,
+        'voided_by' => $status === 'void' ? $cashier->id : null,
+        'notes' => null,
+    ]);
+
+    ServiceInvoiceItem::create([
+        'service_invoice_id' => $invoice->id,
+        'service_job_item_id' => null,
+        'description' => 'Labor fee',
+        'quantity' => 1,
+        'unit_price' => $amount,
+        'discount_amount' => 0,
+    ]);
+
+    return $invoice;
 }
 
 test('admin and cashier can open reports and dashboards', function () {
@@ -384,4 +456,178 @@ test('reports export pdf with a designed layout and reject invalid report types'
 
     $this->getJson(route('admin.reports.pdf', ['type' => 'unknown']))
         ->assertUnprocessable();
+});
+
+test('admin dashboard and reports include service jobs and service invoices', function () {
+    $admin = reportsUser('admin-services@example.com', 1);
+    $cashier = reportsUser('cashier-services@example.com', 2);
+    $technician = reportsUser('tech-services@example.com', 3);
+    $customer = Customer::create([
+        'first_name' => 'Service',
+        'last_name' => 'Customer',
+    ]);
+
+    $scheduledJob = reportsServiceJob($admin, $customer, 'SJ-RPT-0001', 'scheduled', $technician);
+    reportsServiceJob($admin, $customer, 'SJ-RPT-0002', 'pending');
+    $completedJob = reportsServiceJob($admin, $customer, 'SJ-RPT-0003', 'completed', $technician);
+    reportsServiceInvoice($scheduledJob, $cashier, 'SJB-RPT-0001', 500);
+    reportsServiceInvoice($completedJob, $cashier, 'SJB-RPT-0002', 200, 'void');
+
+    $today = now()->toDateString();
+
+    $this->actingAs($admin)
+        ->get(route('admin.dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/dashboard')
+            ->where('serviceJobs.total', 3)
+            ->where('serviceJobs.open', 2)
+            ->where('serviceJobs.unassigned', 1)
+            ->where('serviceJobs.in_progress', 0)
+            ->where('serviceJobs.completed_this_month', 1)
+            ->where('serviceBilling.issued', 1)
+            ->where('serviceBilling.issued_total', 500)
+            ->where('serviceBilling.voided', 1)
+            ->where('serviceBilling.void_total', 200)
+            ->has('recentServiceJobs', 3)
+            ->has('recentServiceInvoices', 2),
+        );
+
+    $jobsReport = $this->actingAs($admin)
+        ->getJson(route('admin.reports.data', [
+            'type' => 'service_jobs',
+            'date_from' => $today,
+            'date_to' => $today,
+        ]))
+        ->assertOk()
+        ->assertJsonCount(3, 'rows')
+        ->assertJsonPath('totals.jobs', 3)
+        ->assertJsonPath('totals.open', 2)
+        ->assertJsonPath('totals.completed', 1)
+        ->assertJsonPath('totals.unassigned', 1);
+
+    expect(collect($jobsReport->json('rows'))->firstWhere('job_number', 'SJ-RPT-0002')['technicians'])
+        ->toBe('Unassigned')
+        ->and(collect($jobsReport->json('rows'))->firstWhere('job_number', 'SJ-RPT-0001')['technicians'])
+        ->toBe('Report User');
+
+    $this->actingAs($admin)
+        ->getJson(route('admin.reports.data', [
+            'type' => 'service_invoices',
+            'date_from' => $today,
+            'date_to' => $today,
+        ]))
+        ->assertOk()
+        ->assertJsonCount(2, 'rows')
+        ->assertJsonPath('totals.invoices', 2)
+        ->assertJsonPath('totals.issued', 1)
+        ->assertJsonPath('totals.voided', 1)
+        ->assertJsonPath('totals.issued_total', 500)
+        ->assertJsonPath('totals.void_total', 200)
+        ->assertJsonPath('totals.total', 700);
+
+    $excel = $this->actingAs($admin)
+        ->get(route('admin.reports.excel', [
+            'type' => 'service_invoices',
+            'date_from' => $today,
+            'date_to' => $today,
+        ]))
+        ->assertOk();
+
+    expect($excel->headers->get('content-type'))->toContain('spreadsheetml.sheet');
+
+    $path = $excel->baseResponse->getFile()->getPathname();
+    expect(file_get_contents($path))->toStartWith('PK');
+    File::delete($path);
+
+    $pdf = $this->actingAs($admin)
+        ->get(route('admin.reports.pdf', [
+            'type' => 'service_jobs',
+            'date_from' => $today,
+            'date_to' => $today,
+        ]))
+        ->assertOk();
+
+    expect($pdf->headers->get('content-type'))->toContain('application/pdf')
+        ->and($pdf->getContent())->toStartWith('%PDF');
+});
+
+test('cashier dashboard and service invoice report are scoped to the signed-in cashier', function () {
+    $admin = reportsUser('admin-scope@example.com', 1);
+    $cashier = reportsUser('cashier-scope@example.com', 2);
+    $other = reportsUser('cashier-scope-other@example.com', 2);
+    $customer = Customer::create([
+        'first_name' => 'Scope',
+        'last_name' => 'Customer',
+    ]);
+
+    $firstJob = reportsServiceJob($admin, $customer, 'SJ-RPT-0100', 'completed');
+    $secondJob = reportsServiceJob($admin, $customer, 'SJ-RPT-0101', 'completed');
+    reportsServiceInvoice($firstJob, $cashier, 'SJB-RPT-0100', 750);
+    reportsServiceInvoice($secondJob, $other, 'SJB-RPT-0101', 1250);
+    reportsServiceInvoice($secondJob, $cashier, 'SJB-RPT-0102', 300, 'void');
+
+    $today = now()->toDateString();
+
+    $this->actingAs($cashier)
+        ->get(route('cashier.dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Cashier/dashboard')
+            ->where('serviceBilling.issued', 1)
+            ->where('serviceBilling.issued_total', 750)
+            ->where('serviceBilling.voided', 1)
+            ->where('serviceBilling.void_total', 300)
+            ->has('recentServiceInvoices', 2)
+            ->where('recentServiceInvoices.0.invoice_number', 'SJB-RPT-0102')
+            ->where('recentServiceInvoices.1.invoice_number', 'SJB-RPT-0100'),
+        );
+
+    $report = $this->actingAs($cashier)
+        ->getJson(route('cashier.reports.data', [
+            'type' => 'service_invoices',
+            'date_from' => $today,
+            'date_to' => $today,
+        ]))
+        ->assertOk()
+        ->assertJsonCount(2, 'rows')
+        ->assertJsonPath('totals.invoices', 2)
+        ->assertJsonPath('totals.issued', 1)
+        ->assertJsonPath('totals.voided', 1)
+        ->assertJsonPath('totals.issued_total', 750)
+        ->assertJsonPath('totals.void_total', 300);
+
+    expect(collect($report->json('rows'))->pluck('invoice_number')->all())
+        ->toContain('SJB-RPT-0100')
+        ->toContain('SJB-RPT-0102')
+        ->not->toContain('SJB-RPT-0101');
+
+    $this->actingAs($cashier)
+        ->getJson(route('cashier.reports.data', ['type' => 'service_jobs']))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('type');
+
+    $excel = $this->actingAs($cashier)
+        ->get(route('cashier.reports.excel', [
+            'type' => 'service_invoices',
+            'date_from' => $today,
+            'date_to' => $today,
+        ]))
+        ->assertOk();
+
+    expect($excel->headers->get('content-type'))->toContain('spreadsheetml.sheet');
+    $path = $excel->baseResponse->getFile()->getPathname();
+    expect(file_get_contents($path))->toStartWith('PK');
+    File::delete($path);
+
+    $pdf = $this->actingAs($cashier)
+        ->get(route('cashier.reports.pdf', [
+            'type' => 'service_invoices',
+            'date_from' => $today,
+            'date_to' => $today,
+        ]))
+        ->assertOk();
+
+    expect($pdf->headers->get('content-type'))->toContain('application/pdf')
+        ->and($pdf->getContent())->toStartWith('%PDF');
 });

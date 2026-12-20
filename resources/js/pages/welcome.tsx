@@ -15,7 +15,9 @@ import {
     Package,
     Phone,
     Printer,
+    Router,
     ShieldCheck,
+    Wifi,
     Wrench,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -45,6 +47,7 @@ const navLinks = [
     { href: '#shop', label: 'Shop' },
     { href: '#services', label: 'Services' },
     { href: '#cctv', label: 'CCTV' },
+    { href: '#wifi', label: 'WiFi' },
     { href: '#contact', label: 'Contact' },
 ];
 
@@ -74,10 +77,22 @@ const services = [
             'Checking, cleaning, troubleshooting, and keeping existing systems reliable.',
     },
     {
+        icon: Router,
+        title: 'Internet connection setup',
+        description:
+            'Internet connection installation and router setup for homes and businesses, including connection testing and Wi-Fi coverage.',
+    },
+    {
+        icon: Wifi,
+        title: 'WiFi vendo installation',
+        description:
+            'Installation and setup of coin-operated WiFi vendo units for sari-sari stores, shops, and small businesses.',
+    },
+    {
         icon: Network,
         title: 'Network & cabling',
         description:
-            'Router setup, cabling, Wi-Fi coverage, and practical network improvements.',
+            'Cabling, network troubleshooting, and practical improvements for homes, shops, and offices.',
     },
     {
         icon: Printer,
@@ -169,7 +184,7 @@ export default function Welcome({ categories, featuredProducts }: Props) {
             <Head title="Vinz-ITech | Computer & CCTV in Tangub City">
                 <meta
                     name="description"
-                    content="Vinz-ITech Computer & CCTV in Tangub City. Computer and laptop sales, repair and upgrades, CCTV installation and maintenance, networking, printers, and accessories since 2018."
+                    content="Vinz-ITech in Tangub City: computer sales, repairs, CCTV installation, WiFi vendo, internet connection setup, networking, and accessories since 2018."
                 />
                 <meta property="og:type" content="website" />
                 <meta
@@ -178,7 +193,7 @@ export default function Welcome({ categories, featuredProducts }: Props) {
                 />
                 <meta
                     property="og:description"
-                    content="Sales, installation, repair, and after-sales support for computers and CCTV in Tangub City since 2018."
+                    content="Sales, installation, repair, and after-sales support for computers, CCTV, WiFi vendo, and internet connections in Tangub City since 2018."
                 />
                 <meta
                     property="og:image"
@@ -235,7 +250,7 @@ export default function Welcome({ categories, featuredProducts }: Props) {
                                     key={link.href}
                                     href={link.href}
                                     className={cn(
-                                        'rounded-lg px-4 py-2 transition-colors duration-200 hover:bg-[#F0F3F8] hover:text-[#0B1220] motion-reduce:transition-none',
+                                        'rounded-lg px-3 py-2 transition-colors duration-200 hover:bg-[#F0F3F8] hover:text-[#0B1220] motion-reduce:transition-none',
                                         focusRing,
                                     )}
                                 >
@@ -308,8 +323,9 @@ export default function Welcome({ categories, featuredProducts }: Props) {
 
                                 <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-slate-600 sm:text-lg">
                                     Vinz-ITech is your local computer and CCTV
-                                    shop — sales, repairs, installations, and
-                                    the support that comes after.
+                                    shop — sales, repairs, installations, WiFi
+                                    vendo, internet setup, and the support that
+                                    comes after.
                                 </p>
 
                                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -387,7 +403,7 @@ export default function Welcome({ categories, featuredProducts }: Props) {
                                         {[
                                             ['Local shop', 'Tangub City'],
                                             ['Since', '2018'],
-                                            ['Focus', 'Computer + CCTV'],
+                                            ['Focus', 'Computer, CCTV & Internet'],
                                         ].map(([label, value]) => (
                                             <div
                                                 key={label}
@@ -560,9 +576,9 @@ export default function Welcome({ categories, featuredProducts }: Props) {
                                     One shop for the tech you depend on.
                                 </h2>
                                 <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-                                    From a single upgrade to a full setup, we
-                                    keep the process clear and the work
-                                    practical.
+                                    From a single upgrade to a full CCTV, WiFi
+                                    vendo, or internet setup, we keep the
+                                    process clear and the work practical.
                                 </p>
                             </div>
 
@@ -602,75 +618,204 @@ export default function Welcome({ categories, featuredProducts }: Props) {
                         id="cctv"
                         className="scroll-mt-24 border-b border-black/10"
                     >
-                        <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-                            <div className="overflow-hidden rounded-2xl bg-[#0B1220] text-white shadow-[0_40px_90px_-50px_rgba(11,18,32,0.8)]">
-                                <div className="grid gap-10 p-6 sm:p-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-14 lg:p-14">
-                                    <div className="lg:border-r lg:border-white/10 lg:pr-14">
-                                        <div>
-                                            <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] text-[#FFD400] uppercase">
-                                                <span
-                                                    className="h-1.5 w-1.5 rounded-full bg-[#FFD400]"
-                                                    aria-hidden="true"
-                                                />
-                                                CCTV
-                                            </p>
-                                            <h2 className="mt-4 text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
-                                                A setup, not just cameras.
-                                            </h2>
-                                            <p className="mt-4 max-w-md text-sm leading-relaxed text-white/65 sm:text-base">
-                                                We check the space, the angles,
-                                                and how you want to monitor it,
-                                                then install cleanly and test
-                                                before we leave.
-                                            </p>
-                                        </div>
-                                        <div className="mt-8 flex h-12 w-12 items-center justify-center rounded-lg border border-white/10 bg-white/5">
-                                            <Cctv
-                                                className="h-6 w-6 text-[#FFD400]"
+                        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1fr_0.9fr] lg:gap-20">
+                            <div>
+                                <SectionLabel>CCTV</SectionLabel>
+                                <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
+                                    A setup, not just cameras.
+                                </h2>
+                                <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
+                                    We check the space, the angles, and how you
+                                    want to monitor it, then install cleanly and
+                                    test before we leave.
+                                </p>
+                                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                                    <Button
+                                        asChild
+                                        size="lg"
+                                        className="h-12 w-full rounded-lg border border-[#0B1220]/10 bg-[#FFD400] px-6 text-[#0B1220] shadow-lg shadow-[#FFD400]/30 transition-all duration-200 hover:bg-[#FFE04D] hover:shadow-xl hover:shadow-[#FFD400]/30 focus-visible:ring-[#0B1220] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F7F5] sm:w-60"
+                                    >
+                                        <a
+                                            href={facebookUrl}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                        >
+                                            Ask for a CCTV quote
+                                            <ArrowRight
+                                                className="h-4 w-4"
                                                 aria-hidden="true"
                                             />
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <ul className="grid gap-x-8 gap-y-3 text-sm text-white/65 sm:grid-cols-2">
-                                            {[
-                                                'Site check before the quote',
-                                                'Camera and recorder setup',
-                                                'Clean mounting and cabling',
-                                                'Tested viewing and playback',
-                                            ].map((item) => (
-                                                <li
-                                                    key={item}
-                                                    className="flex items-start gap-2.5"
-                                                >
-                                                    <Check
-                                                        className="mt-0.5 h-4 w-4 shrink-0 text-[#FFD400]"
-                                                        aria-hidden="true"
-                                                    />
-                                                    {item}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                        <Button
-                                            asChild
-                                            size="lg"
-                                            className="mt-8 h-12 w-full rounded-lg border border-[#FFD400]/10 bg-[#FFD400] px-6 text-[#0B1220] shadow-lg shadow-[#FFD400]/20 transition-all duration-200 hover:bg-[#FFE04D] hover:shadow-xl hover:shadow-[#FFD400]/20 focus-visible:ring-[#FFD400] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1220] sm:w-60"
-                                        >
-                                            <a
-                                                href={facebookUrl}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                            >
-                                                Ask for a CCTV quote
-                                                <ArrowRight
-                                                    className="h-4 w-4"
-                                                    aria-hidden="true"
-                                                />
-                                            </a>
-                                        </Button>
-                                    </div>
+                                        </a>
+                                    </Button>
                                 </div>
                             </div>
+
+                            <dl className="divide-y divide-black/5 rounded-2xl border border-black/5 bg-white p-2 shadow-[0_24px_60px_-40px_rgba(11,18,32,0.35)]">
+                                <div className="flex gap-4 rounded-lg px-4 py-5 transition-colors duration-200 hover:bg-[#F7F9FF] motion-reduce:transition-none">
+                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EDF3FF] text-[#0B4EA2]">
+                                        <MapPin
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </span>
+                                    <div className="min-w-0">
+                                        <dt className="text-[10px] font-semibold tracking-[0.16em] text-slate-600 uppercase">
+                                            Site check
+                                        </dt>
+                                        <dd className="mt-1 text-sm leading-relaxed font-medium">
+                                            We check the space, angles, and
+                                            coverage before the quote.
+                                        </dd>
+                                    </div>
+                                </div>
+                                <div className="flex gap-4 rounded-lg px-4 py-5 transition-colors duration-200 hover:bg-[#F7F9FF] motion-reduce:transition-none">
+                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EDF3FF] text-[#0B4EA2]">
+                                        <Cctv
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </span>
+                                    <div className="min-w-0">
+                                        <dt className="text-[10px] font-semibold tracking-[0.16em] text-slate-600 uppercase">
+                                            Camera &amp; recorder
+                                        </dt>
+                                        <dd className="mt-1 text-sm leading-relaxed font-medium">
+                                            Camera and recorder setup for
+                                            homes, shops, offices, and small
+                                            businesses.
+                                        </dd>
+                                    </div>
+                                </div>
+                                <div className="flex gap-4 rounded-lg px-4 py-5 transition-colors duration-200 hover:bg-[#F7F9FF] motion-reduce:transition-none">
+                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EDF3FF] text-[#0B4EA2]">
+                                        <Wrench
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </span>
+                                    <div className="min-w-0">
+                                        <dt className="text-[10px] font-semibold tracking-[0.16em] text-slate-600 uppercase">
+                                            Mounting &amp; cabling
+                                        </dt>
+                                        <dd className="mt-1 text-sm leading-relaxed font-medium">
+                                            Clean mounting and cable runs for a
+                                            tidy installation.
+                                        </dd>
+                                    </div>
+                                </div>
+                                <div className="flex gap-4 rounded-lg px-4 py-5 transition-colors duration-200 hover:bg-[#F7F9FF] motion-reduce:transition-none">
+                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EDF3FF] text-[#0B4EA2]">
+                                        <ShieldCheck
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </span>
+                                    <div className="min-w-0">
+                                        <dt className="text-[10px] font-semibold tracking-[0.16em] text-slate-600 uppercase">
+                                            Testing
+                                        </dt>
+                                        <dd className="mt-1 text-sm leading-relaxed font-medium">
+                                            Viewing and playback tested before we
+                                            leave.
+                                        </dd>
+                                    </div>
+                                </div>
+                            </dl>
+                        </div>
+                    </section>
+
+                    <section
+                        id="wifi"
+                        className="scroll-mt-24 border-b border-black/10"
+                    >
+                        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1fr_0.9fr] lg:gap-20">
+                            <div>
+                                <SectionLabel>WiFi &amp; Internet</SectionLabel>
+                                <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
+                                    WiFi vendo and internet, set up properly.
+                                </h2>
+                                <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
+                                    We install coin-operated WiFi vendo units and
+                                    set up internet connections for sari-sari
+                                    stores, shops, homes, and small businesses —
+                                    from router configuration to final testing.
+                                </p>
+                                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                                    <Button
+                                        asChild
+                                        size="lg"
+                                        className="h-12 w-full rounded-lg border border-[#0B1220]/10 bg-[#FFD400] px-6 text-[#0B1220] shadow-lg shadow-[#FFD400]/30 transition-all duration-200 hover:bg-[#FFE04D] hover:shadow-xl hover:shadow-[#FFD400]/30 focus-visible:ring-[#0B1220] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F7F5] sm:w-60"
+                                    >
+                                        <a
+                                            href={facebookUrl}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                        >
+                                            Ask about WiFi &amp; internet
+                                            <ArrowRight
+                                                className="h-4 w-4"
+                                                aria-hidden="true"
+                                            />
+                                        </a>
+                                    </Button>
+                                </div>
+                            </div>
+
+                            <dl className="divide-y divide-black/5 rounded-2xl border border-black/5 bg-white p-2 shadow-[0_24px_60px_-40px_rgba(11,18,32,0.35)]">
+                                <div className="flex gap-4 rounded-lg px-4 py-5 transition-colors duration-200 hover:bg-[#F7F9FF] motion-reduce:transition-none">
+                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EDF3FF] text-[#0B4EA2]">
+                                        <Wifi
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </span>
+                                    <div className="min-w-0">
+                                        <dt className="text-[10px] font-semibold tracking-[0.16em] text-slate-600 uppercase">
+                                            WiFi vendo
+                                        </dt>
+                                        <dd className="mt-1 text-sm leading-relaxed font-medium">
+                                            Coin-operated unit setup for
+                                            sari-sari stores, shops, and small
+                                            businesses.
+                                        </dd>
+                                    </div>
+                                </div>
+                                <div className="flex gap-4 rounded-lg px-4 py-5 transition-colors duration-200 hover:bg-[#F7F9FF] motion-reduce:transition-none">
+                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EDF3FF] text-[#0B4EA2]">
+                                        <Router
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </span>
+                                    <div className="min-w-0">
+                                        <dt className="text-[10px] font-semibold tracking-[0.16em] text-slate-600 uppercase">
+                                            Internet connection
+                                        </dt>
+                                        <dd className="mt-1 text-sm leading-relaxed font-medium">
+                                            Router setup and Wi-Fi coverage for
+                                            homes, shops, and small offices.
+                                        </dd>
+                                    </div>
+                                </div>
+                                <div className="flex gap-4 rounded-lg px-4 py-5 transition-colors duration-200 hover:bg-[#F7F9FF] motion-reduce:transition-none">
+                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EDF3FF] text-[#0B4EA2]">
+                                        <ShieldCheck
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </span>
+                                    <div className="min-w-0">
+                                        <dt className="text-[10px] font-semibold tracking-[0.16em] text-slate-600 uppercase">
+                                            Included
+                                        </dt>
+                                        <dd className="mt-1 text-sm leading-relaxed font-medium">
+                                            Installation, configuration, and
+                                            final connection testing before
+                                            handover.
+                                        </dd>
+                                    </div>
+                                </div>
+                            </dl>
                         </div>
                     </section>
 
@@ -687,7 +832,9 @@ export default function Welcome({ categories, featuredProducts }: Props) {
                                 <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
                                     For repairs, include the unit and the issue.
                                     For CCTV, tell us about the space and what
-                                    you want to monitor.
+                                    you want to monitor. For WiFi vendo or
+                                    internet setup, tell us the location and
+                                    what you need covered.
                                 </p>
                                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                                     <Button
@@ -801,7 +948,7 @@ export default function Welcome({ categories, featuredProducts }: Props) {
                                 />
                             </span>
                             <p className="text-xs text-slate-600">
-                                Vinz-ITech Computer &amp; CCTV · Tangub City
+                                Vinz-ITech Computer, CCTV &amp; Internet · Tangub City
                             </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-600">
@@ -822,6 +969,15 @@ export default function Welcome({ categories, featuredProducts }: Props) {
                                 )}
                             >
                                 Services
+                            </a>
+                            <a
+                                href="#wifi"
+                                className={cn(
+                                    'rounded-lg px-2 py-1 transition-colors duration-200 hover:bg-white/80 hover:text-[#0B1220] motion-reduce:transition-none',
+                                    focusRing,
+                                )}
+                            >
+                                WiFi
                             </a>
                             <a
                                 href="#contact"

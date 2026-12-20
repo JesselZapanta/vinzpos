@@ -10,6 +10,7 @@ import ReportTypeTabs from '@/components/reports/ReportTypeTabs';
 import { kpisFor } from '@/components/reports/kpis';
 import {
     activePreset,
+    cashierReportTypes,
     rangeLabel,
     reportFor,
     presetRange,
@@ -18,8 +19,6 @@ import {
 } from '@/components/reports/reports';
 import { reports as cashierReports } from '@/routes/cashier';
 import type { ReportResult } from '@/types/types';
-
-const cashierReportTypes: ReportType[] = ['summary', 'products', 'returns'];
 
 export default function Index() {
     const [type, setType] = useState<ReportType>('summary');
@@ -120,8 +119,9 @@ export default function Index() {
                                 Reports
                             </h1>
                             <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                                Analyze your sales, products, and returns with a
-                                date range, then export the result.
+                                Analyze your sales, products, returns, and
+                                service invoices with a date range, then export
+                                the result.
                             </p>
                         </div>
                     </div>

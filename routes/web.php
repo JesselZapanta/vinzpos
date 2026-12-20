@@ -8,6 +8,8 @@ use App\Http\Controllers\Admin\PurchaseOrderController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\ReturnController as AdminReturnController;
 use App\Http\Controllers\Admin\SalesHistory as AdminSalesHistory;
+use App\Http\Controllers\Admin\ServiceJobController;
+use App\Http\Controllers\Admin\ServiceTypeController;
 use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VoidSaleController as AdminVoidSaleController;
@@ -16,8 +18,14 @@ use App\Http\Controllers\Cashier\PosController as CashierPosController;
 use App\Http\Controllers\Cashier\ReportController as CashierReportController;
 use App\Http\Controllers\Cashier\ReturnController as CashierReturnController;
 use App\Http\Controllers\Cashier\SalesHistory as CashierSalesHistory;
+use App\Http\Controllers\Cashier\ServiceBillingController as CashierServiceBillingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LandingPageController;
+use App\Http\Controllers\Technician\AllJobsController as TechnicianAllJobsController;
+use App\Http\Controllers\Technician\DashboardController as TechnicianDashboardController;
+use App\Http\Controllers\Technician\JobItemsController as TechnicianJobItemsController;
+use App\Http\Controllers\Technician\JobsController as TechnicianJobsController;
+use App\Http\Controllers\Technician\ReportController as TechnicianReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingPageController::class, 'index'])->name('home');
@@ -72,6 +80,21 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/purchase-orders/{id}/receive', [PurchaseOrderController::class, 'receive'])->name('purchase-orders.receive');
     Route::post('/purchase-orders/{id}/cancel', [PurchaseOrderController::class, 'cancel'])->name('purchase-orders.cancel');
 
+    Route::get('/services', [ServiceTypeController::class, 'index'])->name('services');
+    Route::get('/services/getdata', [ServiceTypeController::class, 'getdata'])->name('services.getdata');
+    Route::post('/services', [ServiceTypeController::class, 'store'])->name('services.create');
+    Route::put('/services/{id}', [ServiceTypeController::class, 'update'])->name('services.update');
+    Route::delete('/services/{id}', [ServiceTypeController::class, 'delete'])->name('services.delete');
+
+    Route::get('/service-jobs', [ServiceJobController::class, 'index'])->name('service-jobs');
+    Route::get('/service-jobs/getdata', [ServiceJobController::class, 'getdata'])->name('service-jobs.getdata');
+    Route::get('/service-jobs/{id}/show', [ServiceJobController::class, 'show'])->name('service-jobs.show');
+    Route::post('/service-jobs', [ServiceJobController::class, 'store'])->name('service-jobs.create');
+    Route::put('/service-jobs/{id}', [ServiceJobController::class, 'update'])->name('service-jobs.update');
+    Route::delete('/service-jobs/{id}', [ServiceJobController::class, 'delete'])->name('service-jobs.delete');
+    Route::post('/service-jobs/{id}/assign', [ServiceJobController::class, 'assign'])->name('service-jobs.assign');
+    Route::post('/service-jobs/{id}/cancel', [ServiceJobController::class, 'cancel'])->name('service-jobs.cancel');
+
     Route::get('/sales-history', [AdminSalesHistory::class, 'index'])->name('sales-history');
     Route::get('/sales-history/getdata', [AdminSalesHistory::class, 'getdata'])->name('sales-history.getdata');
     Route::get('/sales-history/{id}/show', [AdminSalesHistory::class, 'show'])->name('sales-history.show');
@@ -111,10 +134,38 @@ Route::middleware(['auth', 'role:cashier'])->prefix('cashier')->name('cashier.')
     Route::get('/returns/{id}/show', [CashierReturnController::class, 'show'])->name('returns.show');
     Route::post('/returns', [CashierReturnController::class, 'store'])->name('returns.store');
 
+    Route::get('/service-billing', [CashierServiceBillingController::class, 'index'])->name('service-billing');
+    Route::get('/service-billing/getdata', [CashierServiceBillingController::class, 'getdata'])->name('service-billing.getdata');
+    Route::get('/service-billing/jobs/{id}/show', [CashierServiceBillingController::class, 'showJob'])->name('service-billing.jobs.show');
+    Route::post('/service-billing', [CashierServiceBillingController::class, 'store'])->name('service-billing.store');
+    Route::get('/service-billing/{id}/show', [CashierServiceBillingController::class, 'showInvoice'])->name('service-billing.show');
+    Route::post('/service-billing/{id}/void', [CashierServiceBillingController::class, 'void'])->name('service-billing.void');
+
     Route::get('/reports', [CashierReportController::class, 'index'])->name('reports');
     Route::get('/reports/data', [CashierReportController::class, 'data'])->name('reports.data');
     Route::get('/reports/pdf', [CashierReportController::class, 'pdf'])->name('reports.pdf');
     Route::get('/reports/excel', [CashierReportController::class, 'excel'])->name('reports.excel');
+});
+
+Route::middleware(['auth', 'role:technician'])->prefix('technician')->name('technician.')->group(function () {
+    Route::get('/dashboard', [TechnicianDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/reports', [TechnicianReportController::class, 'index'])->name('reports');
+    Route::get('/reports/data', [TechnicianReportController::class, 'data'])->name('reports.data');
+    Route::get('/reports/pdf', [TechnicianReportController::class, 'pdf'])->name('reports.pdf');
+    Route::get('/reports/excel', [TechnicianReportController::class, 'excel'])->name('reports.excel');
+    Route::get('/jobs', [TechnicianJobsController::class, 'index'])->name('jobs');
+    Route::get('/jobs/getdata', [TechnicianJobsController::class, 'getdata'])->name('jobs.getdata');
+    Route::get('/jobs/{id}', [TechnicianJobsController::class, 'detail'])->whereNumber('id')->name('jobs.detail');
+    Route::post('/jobs/{id}/take', [TechnicianJobsController::class, 'take'])->whereNumber('id')->name('jobs.take');
+    Route::get('/jobs/{id}/show', [TechnicianJobsController::class, 'show'])->name('jobs.show');
+    Route::put('/jobs/{id}/status', [TechnicianJobsController::class, 'updateStatus'])->name('jobs.status');
+    Route::put('/jobs/{id}/notes', [TechnicianJobsController::class, 'updateNotes'])->name('jobs.notes');
+    Route::get('/products/search', [TechnicianJobItemsController::class, 'searchProducts'])->name('products.search');
+    Route::post('/jobs/{id}/items', [TechnicianJobItemsController::class, 'store'])->name('jobs.items.store');
+    Route::put('/jobs/{id}/items/{itemId}', [TechnicianJobItemsController::class, 'update'])->name('jobs.items.update');
+    Route::delete('/jobs/{id}/items/{itemId}', [TechnicianJobItemsController::class, 'destroy'])->name('jobs.items.destroy');
+    Route::get('/all-jobs', [TechnicianAllJobsController::class, 'index'])->name('all-jobs');
+    Route::get('/all-jobs/getdata', [TechnicianAllJobsController::class, 'getdata'])->name('all-jobs.getdata');
 });
 
 require __DIR__.'/settings.php';

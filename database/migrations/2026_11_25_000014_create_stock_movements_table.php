@@ -12,6 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('batch_id')->constrained('stock_batches')->restrictOnDelete();
             $table->foreignId('sale_item_id')->nullable()->constrained()->restrictOnDelete();
+            $table->foreignId('service_job_item_id')->nullable()->constrained('service_job_items')->restrictOnDelete();
             $table->foreignId('user_id')->nullable()->constrained()->restrictOnDelete();
             $table->enum('type', [
                 'opening',
@@ -21,6 +22,8 @@ return new class extends Migration
                 'adjustment_in',
                 'adjustment_out',
                 'void_reversal',
+                'service_job_use',
+                'service_job_return',
             ]);
             $table->integer('quantity');
             $table->string('reference_type', 50)->nullable();

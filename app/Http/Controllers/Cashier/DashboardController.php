@@ -22,6 +22,8 @@ class DashboardController extends Controller
             'lowStock' => $this->queries->lowStock(),
             'recentSales' => $this->queries->recentSales($cashierId),
             'recentMovements' => [],
+            'serviceBilling' => $this->queries->serviceBillingSummary($cashierId),
+            'recentServiceInvoices' => $this->queries->recentServiceInvoices($cashierId),
         ]);
     }
 }

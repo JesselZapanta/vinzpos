@@ -11,6 +11,7 @@ class Customer extends Model
         'first_name',
         'last_name',
         'tin',
+        'contact',
     ];
 
     /**
@@ -19,5 +20,13 @@ class Customer extends Model
     public function sales(): HasMany
     {
         return $this->hasMany(Sale::class);
+    }
+
+    /**
+     * @return HasMany<ServiceJob, $this>
+     */
+    public function serviceJobs(): HasMany
+    {
+        return $this->hasMany(ServiceJob::class);
     }
 }

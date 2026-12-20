@@ -24,6 +24,9 @@ class ReportExportFormatter
         'lot_price',
         'average',
         'average_refund',
+        'total',
+        'issued_total',
+        'void_total',
     ];
 
     /**
@@ -46,6 +49,14 @@ class ReportExportFormatter
         'days',
         'cashiers',
         'items',
+        'jobs',
+        'open',
+        'completed',
+        'unassigned',
+        'invoices',
+        'issued',
+        'voided',
+        'in_progress',
     ];
 
     public function label(string $type): string
@@ -54,6 +65,10 @@ class ReportExportFormatter
             'summary' => 'Sales summary',
             'products' => 'Sales by product',
             'cashiers' => 'Sales by cashier',
+            'service_jobs' => 'Service jobs',
+            'service_invoices' => 'Service invoices',
+            'my_jobs' => 'My jobs',
+            'used_items' => 'Items used',
             'inventory' => 'Inventory valuation',
             'low_stock' => 'Low stock',
             'movements' => 'Stock movements',
@@ -68,6 +83,10 @@ class ReportExportFormatter
             'summary' => 'Gross, refunds, tax, and net sales for the period.',
             'products' => 'Units, revenue, refunds, and margin per product.',
             'cashiers' => 'Transactions and gross sales per cashier.',
+            'service_jobs' => 'Service jobs created in the period with status, schedule, and assigned technicians.',
+            'service_invoices' => 'Issued and voided service invoices with billed totals.',
+            'my_jobs' => 'Service jobs assigned to you in the period with status, schedule, and priority.',
+            'used_items' => 'Parts and materials used on your assigned service jobs.',
             'inventory' => 'Units on hand with cost and selling value.',
             'low_stock' => 'Products at or below their reorder level.',
             'movements' => 'Stock ledger activity with batch costs and prices.',
@@ -119,6 +138,11 @@ class ReportExportFormatter
             && (bool) preg_match('/Transactions|Products|Units|Returns|Days|Cashiers/', (string) ($row['label'] ?? ''));
     }
 
+    public function isDateColumn(string $key): bool
+    {
+        return in_array($key, ['date', 'scheduled_at', 'billed_at', 'created_at'], true);
+    }
+
     /**
      * @param  array<string, mixed>  $row
      */
@@ -136,7 +160,7 @@ class ReportExportFormatter
             return number_format((float) $value, 0);
         }
 
-        if ($key === 'date') {
+        if ($this->isDateColumn($key)) {
             return $this->dateLabel((string) $value);
         }
 
@@ -174,6 +198,30 @@ class ReportExportFormatter
                         2,
                     ),
                 ],
+            ],
+            'service_jobs' => [
+                ['label' => 'Service jobs', 'value' => $count('jobs')],
+                ['label' => 'Open jobs', 'value' => $count('open')],
+                ['label' => 'Completed', 'value' => $count('completed')],
+                ['label' => 'Unassigned', 'value' => $count('unassigned')],
+            ],
+            'service_invoices' => [
+                ['label' => 'Invoices', 'value' => $count('invoices')],
+                ['label' => 'Issued total', 'value' => $money('issued_total')],
+                ['label' => 'Voided invoices', 'value' => $count('voided')],
+                ['label' => 'Voided total', 'value' => $money('void_total')],
+            ],
+            'my_jobs' => [
+                ['label' => 'Assigned jobs', 'value' => $count('jobs')],
+                ['label' => 'Open jobs', 'value' => $count('open')],
+                ['label' => 'In progress', 'value' => $count('in_progress')],
+                ['label' => 'Completed', 'value' => $count('completed')],
+            ],
+            'used_items' => [
+                ['label' => 'Item lines', 'value' => $count('items')],
+                ['label' => 'Units used', 'value' => $count('units')],
+                ['label' => 'Jobs', 'value' => $count('jobs')],
+                ['label' => 'Products', 'value' => $count('products')],
             ],
             'inventory' => [
                 ['label' => 'Products', 'value' => $count('products')],

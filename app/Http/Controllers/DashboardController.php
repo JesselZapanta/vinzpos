@@ -19,6 +19,10 @@ class DashboardController extends Controller
             return redirect()->route('cashier.dashboard');
         }
 
+        if ($roleSlug === 'technician') {
+            return redirect()->route('technician.dashboard');
+        }
+
         abort(403, 'Unauthorized');
     }
 }

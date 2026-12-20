@@ -14,6 +14,7 @@ export type Customer = {
     first_name: string | null;
     last_name: string | null;
     tin: string | null;
+    contact?: string | null;
 };
 
 export type SaleItem = {
@@ -102,6 +103,45 @@ export type ReportResult = {
     totals: Record<string, number> | null;
 };
 
+export type DashboardServiceBillingSummary = {
+    issued: number;
+    voided: number;
+    issued_total: number;
+    void_total: number;
+};
+
+export type DashboardServiceInvoice = {
+    id: number;
+    invoice_number: string;
+    job_number: string;
+    job_title: string;
+    customer: string;
+    total: number;
+    status: ServiceInvoiceStatus;
+    billed_at: string;
+};
+
+export type DashboardServiceJobsSummary = {
+    total: number;
+    open: number;
+    unassigned: number;
+    in_progress: number;
+    completed_this_month: number;
+};
+
+export type DashboardServiceJob = {
+    id: number;
+    job_number: string;
+    title: string;
+    customer: string;
+    service_type: string;
+    priority: ServiceJobPriority;
+    status: ServiceJobStatus;
+    technicians: string;
+    scheduled_at: string | null;
+    created_at: string;
+};
+
 export type DashboardData = {
     summary: {
         gross: number;
@@ -134,6 +174,8 @@ export type DashboardData = {
         quantity: number;
         occurred_at: string;
     }>;
+    serviceBilling: DashboardServiceBillingSummary;
+    recentServiceInvoices: DashboardServiceInvoice[];
 };
 
 export type DashboardTrendPoint = {
@@ -149,6 +191,8 @@ export type DashboardTrendPoint = {
 
 export type AdminDashboardData = DashboardData & {
     trend: DashboardTrendPoint[];
+    serviceJobs: DashboardServiceJobsSummary;
+    recentServiceJobs: DashboardServiceJob[];
 };
 
 export type CashierDashboardData = DashboardData & {
@@ -265,4 +309,148 @@ export type Product = {
     has_references?: boolean;
     price_tiers?: PriceTier[];
     status: boolean;
+};
+
+export type TechnicianSummary = Pick<
+    User,
+    'id' | 'first_name' | 'last_name'
+>;
+
+export type ServiceType = {
+    id: number;
+    name: string;
+    status?: boolean;
+    service_jobs_count?: number;
+    created_at?: string;
+    updated_at?: string;
+};
+
+export type ServiceJobPriority = 'low' | 'normal' | 'high' | 'urgent';
+
+export type ServiceJobStatus =
+    | 'pending'
+    | 'scheduled'
+    | 'in_progress'
+    | 'waiting_for_parts'
+    | 'completed'
+    | 'cancelled';
+
+export type ServiceJobAssignment = {
+    id: number;
+    service_job_id: number;
+    technician_id: number;
+    assigned_by: number;
+    assigned_at: string;
+    released_at: string | null;
+    notes: string | null;
+    created_at: string;
+    technician?: TechnicianSummary | null;
+    assigned_by_user?: TechnicianSummary | null;
+};
+
+export type ServiceJob = {
+    id: number;
+    job_number: string;
+    customer_id: number;
+    service_type_id: number;
+    title: string;
+    description: string | null;
+    notes: string | null;
+    priority: ServiceJobPriority;
+    status: ServiceJobStatus;
+    scheduled_at: string | null;
+    created_by: number;
+    created_at: string;
+    updated_at: string;
+    assignments_count?: number;
+    customer?: Customer | null;
+    service_type?: ServiceType | null;
+    creator?: TechnicianSummary | null;
+    active_assignments?: ServiceJobAssignment[];
+    latest_assignment?: ServiceJobAssignment | null;
+    assignments?: ServiceJobAssignment[];
+    items?: ServiceJobItem[];
+    items_count?: number;
+    invoices?: ServiceInvoice[];
+};
+
+export type ServiceJobItem = {
+    id: number;
+    service_job_id: number;
+    product_id: number;
+    quantity: number;
+    created_by: number;
+    created_at: string;
+    updated_at: string;
+    product?: (Pick<Product, 'id' | 'name' | 'sku' | 'unit'> & {
+        selling_price?: number | string;
+    }) | null;
+    creator?: TechnicianSummary | null;
+};
+
+export type TechnicianProductSearchResult = {
+    id: number;
+    name: string;
+    sku: string;
+    barcode: string;
+    unit: string;
+    selling_price: number;
+    on_hand: number;
+};
+
+export type ServiceInvoiceItem = {
+    id: number;
+    service_invoice_id: number;
+    service_job_item_id: number | null;
+    description: string | null;
+    quantity: number;
+    unit_price: number | string;
+    discount_amount: number | string;
+    line_total: number;
+    job_item?: ServiceJobItem | null;
+};
+
+export type ServiceInvoiceStatus = 'issued' | 'void';
+
+export type ServiceInvoice = {
+    id: number;
+    invoice_number: string;
+    service_job_id: number;
+    cashier_id: number;
+    status: ServiceInvoiceStatus;
+    billed_at: string;
+    voided_at: string | null;
+    voided_by: number | null;
+    notes: string | null;
+    created_at: string;
+    updated_at: string;
+    total?: number;
+    items_count?: number;
+    service_job?: (Pick<
+        ServiceJob,
+        'id' | 'job_number' | 'title' | 'customer_id' | 'service_type_id' | 'status'
+    > & {
+        customer?: Customer | null;
+        service_type?: ServiceType | null;
+    }) | null;
+    cashier?: TechnicianSummary | null;
+    voided_by_user?: TechnicianSummary | null;
+    items?: ServiceInvoiceItem[];
+};
+
+export type AdminServiceJobStats = {
+    total: number;
+    pending: number;
+    scheduled: number;
+    in_progress: number;
+    completed: number;
+    cancelled: number;
+    unassigned: number;
+};
+
+export type TechnicianJobStats = {
+    assigned: number;
+    scheduled_today: number;
+    in_progress: number;
+    completed_this_month: number;
 };

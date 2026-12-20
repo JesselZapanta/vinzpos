@@ -232,7 +232,7 @@ class ReportExcelExport
                 } elseif ($number) {
                     $sheet->setCellValue($cell, (int) $raw);
                     $sheet->getStyle($cell)->getNumberFormat()->setFormatCode(self::NUMBER_FORMAT);
-                } elseif ($key === 'date') {
+                } elseif ($this->formatter->isDateColumn($key)) {
                     $sheet->setCellValue($cell, $this->formatter->displayValue($key, $raw, $source));
                 } else {
                     $sheet->setCellValue($cell, (string) ($raw ?? ''));
@@ -242,7 +242,7 @@ class ReportExcelExport
                 $sheet->getStyle($cell)->getAlignment()->setHorizontal(
                     $money || $number ? Alignment::HORIZONTAL_RIGHT : Alignment::HORIZONTAL_LEFT,
                 );
-                $sheet->getStyle($cell)->getAlignment()->setWrapText($key === 'notes' || $key === 'product');
+                $sheet->getStyle($cell)->getAlignment()->setWrapText(in_array($key, ['notes', 'product', 'title', 'customer', 'technicians'], true));
             }
 
             $range = "A{$rowNumber}:{$lastColumn}{$rowNumber}";
@@ -316,11 +316,13 @@ class ReportExcelExport
 
             if ($column['key'] === 'notes') {
                 $max = 42;
-            } elseif ($column['key'] === 'product') {
+            } elseif (in_array($column['key'], ['product', 'title'], true)) {
                 $max = 30;
-            } elseif ($column['key'] === 'date') {
+            } elseif (in_array($column['key'], ['customer', 'technicians'], true)) {
+                $max = 26;
+            } elseif ($this->formatter->isDateColumn($column['key'])) {
                 $max = 22;
-            } elseif (in_array($column['key'], ['gross', 'net', 'refunds', 'cost', 'margin', 'lot_cost', 'lot_price'], true)) {
+            } elseif (in_array($column['key'], ['gross', 'net', 'refunds', 'cost', 'margin', 'lot_cost', 'lot_price', 'total', 'issued_total', 'void_total'], true)) {
                 $max = 17;
             }
 

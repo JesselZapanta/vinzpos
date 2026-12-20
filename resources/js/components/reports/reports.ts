@@ -2,10 +2,13 @@ import {
     ArrowLeftRight,
     BarChart3,
     Boxes,
+    ClipboardList,
     Package,
+    ReceiptText,
     TriangleAlert,
     Undo2,
     Users,
+    Wrench,
     type LucideIcon,
 } from 'lucide-react';
 
@@ -13,10 +16,14 @@ export type ReportType =
     | 'summary'
     | 'products'
     | 'cashiers'
+    | 'service_jobs'
+    | 'service_invoices'
     | 'inventory'
     | 'low_stock'
     | 'movements'
-    | 'returns';
+    | 'returns'
+    | 'my_jobs'
+    | 'used_items';
 
 export type DatePreset = 'today' | '7d' | '30d' | 'month' | 'all';
 
@@ -47,6 +54,19 @@ export const reports: ReportDefinition[] = [
         icon: Users,
     },
     {
+        value: 'service_jobs',
+        label: 'Service jobs',
+        description:
+            'Jobs created in the period with status, schedule, and technicians.',
+        icon: Wrench,
+    },
+    {
+        value: 'service_invoices',
+        label: 'Service invoices',
+        description: 'Issued and voided service invoices with billed totals.',
+        icon: ReceiptText,
+    },
+    {
         value: 'inventory',
         label: 'Inventory valuation',
         description: 'Units on hand with cost and selling value.',
@@ -70,7 +90,41 @@ export const reports: ReportDefinition[] = [
         description: 'Daily return counts and refund totals.',
         icon: Undo2,
     },
+    {
+        value: 'my_jobs',
+        label: 'My jobs',
+        description:
+            'Jobs assigned to you in the period with status, schedule, and priority.',
+        icon: ClipboardList,
+    },
+    {
+        value: 'used_items',
+        label: 'Items used',
+        description: 'Parts and materials used on your assigned service jobs.',
+        icon: Package,
+    },
 ];
+
+export const adminReportTypes: ReportType[] = [
+    'summary',
+    'products',
+    'cashiers',
+    'service_jobs',
+    'service_invoices',
+    'inventory',
+    'low_stock',
+    'movements',
+    'returns',
+];
+
+export const cashierReportTypes: ReportType[] = [
+    'summary',
+    'products',
+    'returns',
+    'service_invoices',
+];
+
+export const technicianReportTypes: ReportType[] = ['my_jobs', 'used_items'];
 
 export function reportFor(value: string): ReportDefinition {
     return reports.find((report) => report.value === value) ?? reports[0];

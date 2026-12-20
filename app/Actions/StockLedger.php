@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Models\Product;
 use App\Models\SaleItem;
+use App\Models\ServiceJobItem;
 use App\Models\StockBatch;
 use App\Models\StockMovement;
 use App\Models\User;
@@ -115,6 +116,69 @@ class StockLedger
     }
 
     /**
+     * Consume stock FIFO for a service job item usage.
+     *
+     * @return array<int, array{batch_id: int, quantity: int, unit_cost: float, unit_price: float}>
+     */
+    public function consumeForJobItem(
+        Product $product,
+        int $quantity,
+        ServiceJobItem $jobItem,
+        User $user,
+        string $notes,
+    ): array {
+        return DB::transaction(function () use ($product, $quantity, $jobItem, $user, $notes) {
+            $this->lockProduct((int) $product->id);
+            $batches = $this->openBatches((int) $product->id);
+            $available = (int) $batches->sum('remaining');
+
+            if ($available < $quantity) {
+                throw ValidationException::withMessages([
+                    'quantity' => "Insufficient stock for {$product->name}. Available: {$available}.",
+                ]);
+            }
+
+            $remaining = $quantity;
+            $allocations = [];
+
+            foreach ($batches as $batch) {
+                if ($remaining <= 0) {
+                    break;
+                }
+
+                $take = min($remaining, (int) $batch->remaining);
+
+                if ($take <= 0) {
+                    continue;
+                }
+
+                StockMovement::create([
+                    'batch_id' => $batch->batch_id,
+                    'user_id' => $user->id,
+                    'type' => 'service_job_use',
+                    'quantity' => -$take,
+                    'service_job_item_id' => $jobItem->id,
+                    'reference_type' => 'service_job',
+                    'reference_id' => $jobItem->service_job_id,
+                    'notes' => $notes,
+                    'occurred_at' => now(),
+                ]);
+
+                $allocations[] = [
+                    'batch_id' => (int) $batch->batch_id,
+                    'quantity' => $take,
+                    'unit_cost' => (float) $batch->unit_cost,
+                    'unit_price' => (float) $batch->unit_price,
+                ];
+
+                $remaining -= $take;
+            }
+
+            return $allocations;
+        });
+    }
+
+    /**
      * Return units to the batches they originally came from.
      */
     public function restore(
@@ -176,6 +240,73 @@ class StockLedger
             if ($remaining > 0) {
                 throw ValidationException::withMessages([
                     'items' => 'No consumed batch stock left to restore.',
+                ]);
+            }
+        });
+    }
+
+    /**
+     * Restore units consumed by a service job item back to their original batches.
+     */
+    public function restoreForJobItem(
+        ServiceJobItem $jobItem,
+        int $quantity,
+        User $user,
+        string $notes,
+    ): void {
+        DB::transaction(function () use ($jobItem, $quantity, $user, $notes) {
+            $this->lockProduct((int) $jobItem->product_id);
+            $remaining = $quantity;
+
+            $restoredByBatch = DB::table('stock_movements')
+                ->where('service_job_item_id', $jobItem->id)
+                ->where('quantity', '>', 0)
+                ->where('type', 'service_job_return')
+                ->selectRaw('batch_id, SUM(quantity) restored')
+                ->groupBy('batch_id')
+                ->pluck('restored', 'batch_id');
+
+            $consumedBatches = DB::table('stock_movements')
+                ->where('service_job_item_id', $jobItem->id)
+                ->where('type', 'service_job_use')
+                ->where('quantity', '<', 0)
+                ->selectRaw('batch_id, SUM(ABS(quantity)) consumed, MIN(id) first_id')
+                ->groupBy('batch_id')
+                ->orderBy('first_id')
+                ->get();
+
+            foreach ($consumedBatches as $consumed) {
+                if ($remaining <= 0) {
+                    break;
+                }
+
+                $available = (int) $consumed->consumed
+                    - (int) ($restoredByBatch->get($consumed->batch_id, 0));
+
+                if ($available <= 0) {
+                    continue;
+                }
+
+                $take = min($remaining, $available);
+
+                StockMovement::create([
+                    'batch_id' => $consumed->batch_id,
+                    'user_id' => $user->id,
+                    'type' => 'service_job_return',
+                    'quantity' => $take,
+                    'service_job_item_id' => $jobItem->id,
+                    'reference_type' => 'service_job',
+                    'reference_id' => $jobItem->service_job_id,
+                    'notes' => $notes,
+                    'occurred_at' => now(),
+                ]);
+
+                $remaining -= $take;
+            }
+
+            if ($remaining > 0) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'No consumed batch stock left to return.',
                 ]);
             }
         });

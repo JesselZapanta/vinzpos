@@ -144,7 +144,7 @@ class ReportController extends Controller
     private function filters(Request $request): array
     {
         return $request->validate([
-            'type' => ['required', Rule::in(['summary', 'products', 'cashiers', 'inventory', 'low_stock', 'movements', 'returns'])],
+            'type' => ['required', Rule::in(['summary', 'products', 'cashiers', 'service_jobs', 'service_invoices', 'inventory', 'low_stock', 'movements', 'returns'])],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date'],
             'product_id' => ['nullable', 'integer', 'exists:products,id'],
@@ -259,6 +259,41 @@ class ReportController extends Controller
             ];
         }
 
+        if ($type === 'service_jobs') {
+            $rows = $this->queries->serviceJobsReport($from, $to);
+            $unassigned = count(array_filter($rows, fn ($row) => $row['technicians'] === 'Unassigned'));
+            $open = count(array_filter($rows, fn ($row) => in_array($row['status'], ['pending', 'scheduled', 'in_progress', 'waiting_for_parts'], true)));
+            $completed = count(array_filter($rows, fn ($row) => $row['status'] === 'completed'));
+
+            return [
+                'report' => $type,
+                'columns' => [
+                    ['key' => 'job_number', 'label' => 'Job No.'],
+                    ['key' => 'title', 'label' => 'Title'],
+                    ['key' => 'customer', 'label' => 'Customer'],
+                    ['key' => 'service_type', 'label' => 'Service Type'],
+                    ['key' => 'priority', 'label' => 'Priority'],
+                    ['key' => 'status', 'label' => 'Status'],
+                    ['key' => 'technicians', 'label' => 'Technicians'],
+                    ['key' => 'scheduled_at', 'label' => 'Scheduled'],
+                    ['key' => 'created_at', 'label' => 'Created'],
+                ],
+                'rows' => $rows,
+                'totals' => [
+                    'jobs' => count($rows),
+                    'open' => $open,
+                    'completed' => $completed,
+                    'unassigned' => $unassigned,
+                ],
+            ];
+        }
+
+        if ($type === 'service_invoices') {
+            return $this->serviceInvoiceResult(
+                $this->queries->serviceInvoicesReport($from, $to),
+            );
+        }
+
         if ($type === 'returns') {
             $rows = $this->queries->returns($from, $to, null);
             $refunds = round((float) array_sum(array_column($rows, 'refunds')), 2);
@@ -324,6 +359,45 @@ class ReportController extends Controller
                 'in' => array_sum(array_filter(array_column($rows, 'quantity'), fn ($quantity) => $quantity > 0)),
                 'out' => abs(array_sum(array_filter(array_column($rows, 'quantity'), fn ($quantity) => $quantity < 0))),
                 'net' => array_sum(array_column($rows, 'quantity')),
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return array<string, mixed>
+     */
+    private function serviceInvoiceResult(array $rows): array
+    {
+        $voided = count(array_filter($rows, fn ($row) => $row['status'] === 'Void'));
+        $issuedTotal = round((float) array_sum(array_map(
+            fn ($row) => $row['status'] === 'Issued' ? (float) $row['total'] : 0.0,
+            $rows,
+        )), 2);
+        $voidTotal = round((float) array_sum(array_map(
+            fn ($row) => $row['status'] === 'Void' ? (float) $row['total'] : 0.0,
+            $rows,
+        )), 2);
+
+        return [
+            'report' => 'service_invoices',
+            'columns' => [
+                ['key' => 'invoice_number', 'label' => 'Invoice'],
+                ['key' => 'job_number', 'label' => 'Job No.'],
+                ['key' => 'customer', 'label' => 'Customer'],
+                ['key' => 'cashier', 'label' => 'Cashier'],
+                ['key' => 'status', 'label' => 'Status'],
+                ['key' => 'billed_at', 'label' => 'Billed'],
+                ['key' => 'total', 'label' => 'Total'],
+            ],
+            'rows' => $rows,
+            'totals' => [
+                'invoices' => count($rows),
+                'issued' => count($rows) - $voided,
+                'voided' => $voided,
+                'issued_total' => $issuedTotal,
+                'void_total' => $voidTotal,
+                'total' => round($issuedTotal + $voidTotal, 2),
             ],
         ];
     }

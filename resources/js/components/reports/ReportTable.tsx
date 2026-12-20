@@ -32,6 +32,9 @@ const moneyKeys = new Set([
     'lot_price',
     'average',
     'average_refund',
+    'total',
+    'issued_total',
+    'void_total',
 ]);
 
 const numberKeys = new Set([
@@ -51,6 +54,21 @@ const numberKeys = new Set([
     'days',
     'cashiers',
     'items',
+    'jobs',
+    'open',
+    'completed',
+    'unassigned',
+    'invoices',
+    'issued',
+    'voided',
+    'in_progress',
+]);
+
+const dateKeys = new Set([
+    'date',
+    'scheduled_at',
+    'billed_at',
+    'created_at',
 ]);
 
 function isMoneyColumn(
@@ -132,7 +150,7 @@ function formatCell(
         return Number(value).toLocaleString('en-PH');
     }
 
-    if (key === 'date') {
+    if (dateKeys.has(key)) {
         return formatDate(value);
     }
 
@@ -147,7 +165,18 @@ function cellClass(
         return 'text-right whitespace-nowrap tabular-nums';
     }
 
-    if (key === 'notes' || key === 'product' || key === 'cashier') {
+    if (
+        [
+            'notes',
+            'product',
+            'cashier',
+            'title',
+            'customer',
+            'technicians',
+            'job_number',
+            'invoice_number',
+        ].includes(key)
+    ) {
         return 'whitespace-normal';
     }
 

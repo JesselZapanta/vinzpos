@@ -10,6 +10,7 @@ import ReportTypeTabs from '@/components/reports/ReportTypeTabs';
 import { kpisFor } from '@/components/reports/kpis';
 import {
     activePreset,
+    adminReportTypes,
     rangeLabel,
     reportFor,
     presetRange,
@@ -119,8 +120,9 @@ export default function Index() {
                                 Reports
                             </h1>
                             <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                                Analyze sales, stock, and returns with a date
-                                range, then export the result for accounting.
+                                Analyze sales, stock, returns, service jobs, and
+                                service invoices with a date range, then export
+                                the result for accounting.
                             </p>
                         </div>
                     </div>
@@ -151,7 +153,11 @@ export default function Index() {
                             </div>
                         </div>
 
-                        <ReportTypeTabs value={type} onChange={setType} />
+                        <ReportTypeTabs
+                            value={type}
+                            onChange={setType}
+                            types={adminReportTypes}
+                        />
 
                         <div className="border-t border-black/5 pt-3 dark:border-white/5">
                             <ReportToolbar

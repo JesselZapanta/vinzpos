@@ -3,6 +3,7 @@ import {
     ArrowUpRight,
     Banknote,
     Boxes,
+    ClipboardList,
     Download,
     Minus,
     Plus,
@@ -13,7 +14,9 @@ import {
     TrendingDown,
     TrendingUp,
     TriangleAlert,
+    Users,
     Wallet,
+    Wrench,
     type LucideIcon,
 } from 'lucide-react';
 import { useId, useMemo, useState, type ReactNode } from 'react';
@@ -35,12 +38,18 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import {
+    ServiceJobPriorityBadge,
+    ServiceJobStatusBadge,
+} from '@/components/service-jobs/StatusBadge';
+import { formatDateTime } from '@/components/service-jobs/utils';
 import { formatMoney } from '@/lib/format-money';
 import { cn } from '@/lib/utils';
 import {
     dashboard as adminDashboard,
     products as adminProducts,
     salesHistory as adminSalesHistory,
+    serviceJobs as adminServiceJobs,
 } from '@/routes/admin';
 import { excel as exportReport } from '@/routes/admin/reports';
 import { show as showSale } from '@/routes/admin/sales-history';
@@ -83,6 +92,8 @@ const movementTypeLabels: Record<string, string> = {
     adjustment_in: 'Adjustment in',
     adjustment_out: 'Adjustment out',
     void_reversal: 'Void reversal',
+    service_job_use: 'Service job use',
+    service_job_return: 'Service job return',
 };
 
 const movementTypeTones: Record<string, string> = {
@@ -97,6 +108,10 @@ const movementTypeTones: Record<string, string> = {
         'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300',
     void_reversal:
         'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+    service_job_use:
+        'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
+    service_job_return:
+        'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300',
 };
 
 const tableHeadClass =
@@ -458,6 +473,166 @@ function EmptyState({
                 {description}
             </p>
         </div>
+    );
+}
+
+function ServiceOverviewPanel({
+    serviceJobs,
+    serviceBilling,
+    recentJobs,
+}: {
+    serviceJobs: AdminDashboardData['serviceJobs'];
+    serviceBilling: AdminDashboardData['serviceBilling'];
+    recentJobs: AdminDashboardData['recentServiceJobs'];
+}) {
+    const metrics = [
+        {
+            label: 'Open jobs',
+            value: serviceJobs.open.toLocaleString('en-PH'),
+            hint: `${serviceJobs.total.toLocaleString('en-PH')} total jobs`,
+            icon: ClipboardList,
+            tone: 'bg-[#EDF3FF] text-[#0B4EA2] dark:bg-[#93C5FD]/10 dark:text-[#93C5FD]',
+        },
+        {
+            label: 'Unassigned',
+            value: serviceJobs.unassigned.toLocaleString('en-PH'),
+            hint: `${serviceJobs.in_progress.toLocaleString('en-PH')} in progress`,
+            icon: Users,
+            tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300',
+        },
+        {
+            label: 'Issued invoices',
+            value: serviceBilling.issued.toLocaleString('en-PH'),
+            hint: `${serviceBilling.voided.toLocaleString('en-PH')} voided`,
+            icon: ReceiptText,
+            tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300',
+        },
+        {
+            label: 'Billed total',
+            value: currency(serviceBilling.issued_total),
+            hint: `${currency(serviceBilling.void_total)} voided`,
+            icon: Banknote,
+            tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300',
+        },
+    ];
+
+    return (
+        <section className="overflow-hidden rounded-2xl border border-black/5 bg-card shadow-sm dark:border-white/5">
+            <header className="flex flex-col gap-3 border-b border-black/5 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 dark:border-white/5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EDF3FF] text-[#0B4EA2] dark:bg-[#93C5FD]/10 dark:text-[#93C5FD]">
+                        <Wrench className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                            <h2 className="text-sm font-semibold">
+                                Service jobs &amp; billing
+                            </h2>
+                            <span className="rounded-full bg-[#EDF3FF] px-2 py-0.5 text-[10px] font-semibold text-[#0B4EA2] tabular-nums dark:bg-[#93C5FD]/10 dark:text-[#93C5FD]">
+                                {serviceJobs.total}
+                            </span>
+                        </div>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                            Current service workload and invoice totals
+                        </p>
+                    </div>
+                </div>
+                <Link
+                    href={adminServiceJobs()}
+                    prefetch
+                    className="inline-flex shrink-0 items-center gap-1.5 self-start text-xs font-medium text-[#0B4EA2] transition-colors hover:text-[#0B1220] sm:self-auto dark:text-[#93C5FD] dark:hover:text-white"
+                >
+                    Manage service jobs
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+            </header>
+
+            <dl className="grid grid-cols-2 gap-px border-b border-black/5 bg-border sm:grid-cols-4 dark:border-white/5">
+                {metrics.map((metric) => {
+                    const Icon = metric.icon;
+
+                    return (
+                        <div
+                            key={metric.label}
+                            className="min-w-0 bg-card p-3.5 sm:p-4"
+                        >
+                            <div className="flex items-center gap-2">
+                                <span
+                                    className={cn(
+                                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+                                        metric.tone,
+                                    )}
+                                >
+                                    <Icon
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                    />
+                                </span>
+                                <dt className="text-[10px] leading-tight font-medium tracking-[0.1em] text-slate-500 uppercase dark:text-slate-400">
+                                    {metric.label}
+                                </dt>
+                            </div>
+                            <dd className="mt-2 truncate text-base font-semibold tabular-nums sm:text-lg">
+                                {metric.value}
+                            </dd>
+                            <p className="truncate text-[10px] text-slate-400 dark:text-slate-500">
+                                {metric.hint}
+                            </p>
+                        </div>
+                    );
+                })}
+            </dl>
+
+            {recentJobs.length > 0 ? (
+                <>
+                    <div className="border-b border-black/5 bg-[#F7F8F4]/60 px-4 py-2.5 sm:px-5 dark:border-white/5 dark:bg-white/5">
+                        <h3 className="text-[10px] font-semibold tracking-[0.12em] text-slate-500 uppercase dark:text-slate-400">
+                            Recent service jobs
+                        </h3>
+                    </div>
+                    <div className="divide-y divide-black/5 dark:divide-white/5">
+                        {recentJobs.map((job) => (
+                            <div
+                                key={job.id}
+                                className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                            >
+                                <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        <p className="text-sm font-semibold">
+                                            {job.job_number}
+                                        </p>
+                                        <ServiceJobStatusBadge
+                                            status={job.status}
+                                        />
+                                        <ServiceJobPriorityBadge
+                                            priority={job.priority}
+                                        />
+                                    </div>
+                                    <p className="mt-0.5 truncate text-xs font-medium text-slate-700 dark:text-slate-300">
+                                        {job.title}
+                                    </p>
+                                    <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                                        {job.customer} · {job.service_type} ·{' '}
+                                        {job.technicians || 'Unassigned'}
+                                    </p>
+                                </div>
+                                <span className="shrink-0 text-[11px] text-slate-500 dark:text-slate-400">
+                                    {job.scheduled_at
+                                        ? formatDateTime(job.scheduled_at)
+                                        : `Created ${formatDateTime(job.created_at)}`}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+                </>
+            ) : (
+                <EmptyState
+                    icon={Wrench}
+                    title="No service jobs yet"
+                    description="Service jobs created by the team will appear here."
+                />
+            )}
+        </section>
     );
 }
 
@@ -889,6 +1064,9 @@ export default function Dashboard({
     lowStock,
     recentSales,
     recentMovements,
+    serviceJobs,
+    serviceBilling,
+    recentServiceJobs,
 }: AdminDashboardData) {
     const [period, setPeriod] = useState<SalesPeriod>(30);
     const [costTab, setCostTab] = useState<'refunds' | 'tax'>('refunds');
@@ -991,8 +1169,8 @@ export default function Dashboard({
                                 Dashboard
                             </h1>
                             <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                                Monitor sales, stock, and activity across the
-                                store.
+                                Monitor sales, stock, service jobs, and billing
+                                activity across the store.
                             </p>
 
                             <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
@@ -1006,6 +1184,22 @@ export default function Dashboard({
                                     {summary.transactions === 1
                                         ? 'sale'
                                         : 'sales'}
+                                </span>
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-black/5 bg-white/70 px-2.5 py-1 font-medium text-slate-600 shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+                                    <Wrench
+                                        className="h-3.5 w-3.5 text-[#0B4EA2] dark:text-[#93C5FD]"
+                                        aria-hidden="true"
+                                    />
+                                    Services: {serviceJobs.open} open ·{' '}
+                                    {serviceJobs.unassigned} unassigned
+                                </span>
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-black/5 bg-white/70 px-2.5 py-1 font-medium text-slate-600 shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+                                    <ReceiptText
+                                        className="h-3.5 w-3.5 text-violet-600 dark:text-violet-300"
+                                        aria-hidden="true"
+                                    />
+                                    Billed: {currency(serviceBilling.issued_total)}{' '}
+                                    · {serviceBilling.issued} invoices
                                 </span>
                                 {lowStock.length > 0 && (
                                     <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/60 bg-amber-50 px-2.5 py-1 font-medium text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300">
@@ -1154,6 +1348,12 @@ export default function Dashboard({
                         />
                     </ChartCard>
                 </div>
+
+                <ServiceOverviewPanel
+                    serviceJobs={serviceJobs}
+                    serviceBilling={serviceBilling}
+                    recentJobs={recentServiceJobs}
+                />
 
                 <TransactionsPanel sales={recentSales} />
 

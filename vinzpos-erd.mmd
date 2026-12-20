@@ -1,35 +1,35 @@
 %% Vinz POS - Entity Relationship Diagram
-%% Source: vinzpos.sql (MariaDB 10.11)
+%% Source: vinzpos.sql / deploy-byethost/vinzpos-database.sql (MariaDB 10.11)
 %% Mermaid source for Mermaid viewers and documentation.
-%% Framework tables excluded: cache, cache_locks, jobs, job_batches, failed_jobs, migrations, password_reset_tokens, sessions.
+%% Business tables: 25; framework tables excluded: cache, cache_locks, failed_jobs, job_batches, jobs, migrations, password_reset_tokens, sessions.
 %% Layout: default top-to-bottom; parent entities are declared before their children.
-%% Cardinality: PARENT ||--o{ CHILD means one parent and zero or more children; the crow's foot is on the child.
+%% Cardinality: PARENT ||--o{ CHILD means one parent and zero or more children; |o--o{ means an optional parent (nullable FK); the crow's foot is on the child.
 %% Fork orientation follows the connector: horizontal lines get vertical forks, vertical lines get horizontal forks.
 %% For draw.io editing, open vinzpos-erd.drawio instead of importing this Mermaid; draw.io can flatten ER markers on import.
 
 erDiagram
     ROLES {
         bigint id PK
-        varchar name UK
-        varchar slug UK
-        varchar description "nullable"
+        varchar(50) name UQ
+        varchar(50) slug UQ
+        varchar(255) description "nullable"
         timestamp created_at "nullable"
         timestamp updated_at "nullable"
     }
     USERS {
         bigint id PK
-        varchar first_name
-        varchar middle_name "nullable"
-        varchar last_name
-        varchar suffix "nullable"
+        varchar(100) first_name
+        varchar(100) middle_name "nullable"
+        varchar(100) last_name
+        varchar(20) suffix "nullable"
         bigint role_id FK "logical FK"
-        varchar email UK
+        varchar(255) email UQ
         timestamp email_verified_at "nullable"
-        varchar password
+        varchar(255) password
         text two_factor_secret "nullable"
         text two_factor_recovery_codes "nullable"
         timestamp two_factor_confirmed_at "nullable"
-        varchar remember_token "nullable"
+        varchar(100) remember_token "nullable"
         timestamp created_at "nullable"
         timestamp updated_at "nullable"
         tinyint status
@@ -37,76 +37,67 @@ erDiagram
     PASSKEYS {
         bigint id PK
         bigint user_id FK
-        varchar name
-        varchar credential_id UK
+        varchar(255) name
+        varchar(255) credential_id UQ
         longtext credential
         timestamp last_used_at "nullable"
         timestamp created_at "nullable"
         timestamp updated_at "nullable"
     }
+    CUSTOMERS {
+        bigint id PK
+        varchar(100) first_name "nullable"
+        varchar(100) last_name "nullable"
+        varchar(30) tin "nullable"
+        varchar(100) contact "nullable"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
     CATEGORIES {
         bigint id PK
-        varchar name UK
-        varchar description "nullable"
+        varchar(100) name UQ
+        varchar(255) description "nullable"
         tinyint status
         timestamp created_at "nullable"
         timestamp updated_at "nullable"
     }
     BRANDS {
         bigint id PK
-        varchar name UK
-        varchar description "nullable"
-        varchar photo "nullable"
+        varchar(100) name UQ
+        varchar(255) description "nullable"
+        varchar(255) photo "nullable"
         tinyint status
         timestamp created_at "nullable"
         timestamp updated_at "nullable"
     }
     PRODUCTS {
         bigint id PK
-        varchar sku UK
-        varchar barcode UK
-        varchar name
+        varchar(50) sku UQ
+        varchar(100) barcode UQ
+        varchar(200) name
         bigint category_id FK
         bigint brand_id FK "nullable"
         text description "nullable"
-        varchar photo "nullable"
-        varchar unit
-        decimal cost_price
-        decimal selling_price
+        varchar(255) photo "nullable"
+        varchar(20) unit
+        decimal(12,2) cost_price
+        decimal(12,2) selling_price
         int reorder_level
         tinyint status
         timestamp created_at "nullable"
         timestamp updated_at "nullable"
     }
-    STOCK_BATCHES {
-        bigint id PK
-        bigint product_id FK
-        decimal unit_cost
-        decimal unit_price
-        timestamp received_at
-        varchar notes "nullable"
-        timestamp created_at "nullable"
-        timestamp updated_at "nullable"
-    }
-    CUSTOMERS {
-        bigint id PK
-        varchar first_name "nullable"
-        varchar last_name "nullable"
-        varchar tin "nullable"
-        timestamp created_at "nullable"
-        timestamp updated_at "nullable"
-    }
     SALES {
         bigint id PK
-        varchar invoice_number UK
+        varchar(30) invoice_number UQ
         bigint cashier_id FK
         bigint customer_id FK "nullable"
         enum status
-        decimal subtotal "derived"
-        decimal discount_total "derived"
-        decimal tax_total "derived"
-        decimal total "derived"
-        varchar notes "nullable"
+        decimal(12,2) subtotal
+        decimal(12,2) discount_total
+        decimal(12,2) tax_total
+        decimal(12,2) total
+        varchar(255) notes "nullable"
         timestamp sold_at
         timestamp created_at "nullable"
         timestamp updated_at "nullable"
@@ -115,12 +106,12 @@ erDiagram
         bigint id PK
         bigint sale_id FK
         bigint product_id FK
-        varchar product_name "snapshot"
-        varchar sku "snapshot"
+        varchar(200) product_name
+        varchar(50) sku
         int quantity
-        decimal unit_price
-        decimal discount_amount
-        decimal line_total "derived"
+        decimal(12,2) unit_price
+        decimal(12,2) discount_amount
+        decimal(12,2) line_total
         timestamp created_at "nullable"
         timestamp updated_at "nullable"
     }
@@ -128,44 +119,44 @@ erDiagram
         bigint id PK
         bigint sale_id FK
         enum method
-        decimal amount
-        varchar reference_number "nullable"
+        decimal(12,2) amount
+        varchar(100) reference_number "nullable"
         timestamp created_at "nullable"
         timestamp updated_at "nullable"
     }
     RETURNS {
         bigint id PK
-        varchar return_number UK
+        varchar(30) return_number UQ
         bigint sale_id FK
         bigint user_id FK
         text reason
-        decimal total_refund "snapshot"
+        decimal(12,2) total_refund
         timestamp returned_at
         timestamp created_at "nullable"
         timestamp updated_at "nullable"
     }
     RETURN_ITEMS {
         bigint id PK
-        bigint return_id FK, UK
-        bigint sale_item_id FK, UK
+        bigint return_id FK, UQ
+        bigint sale_item_id FK, UQ
         int quantity
-        decimal line_refund "derived"
+        decimal(12,2) line_refund
         timestamp created_at "nullable"
         timestamp updated_at "nullable"
     }
     SUPPLIERS {
         bigint id PK
-        varchar name UK
-        varchar contact_first_name "nullable"
-        varchar contact_last_name "nullable"
-        varchar phone "nullable"
-        varchar email "nullable"
-        varchar address_line1 "nullable"
-        varchar address_line2 "nullable"
-        varchar city "nullable"
-        varchar province "nullable"
-        varchar postal_code "nullable"
-        varchar country "nullable"
+        varchar(150) name UQ
+        varchar(100) contact_first_name "nullable"
+        varchar(100) contact_last_name "nullable"
+        varchar(30) phone "nullable"
+        varchar(150) email "nullable"
+        varchar(150) address_line1 "nullable"
+        varchar(150) address_line2 "nullable"
+        varchar(100) city "nullable"
+        varchar(100) province "nullable"
+        varchar(20) postal_code "nullable"
+        varchar(100) country "nullable"
         text notes "nullable"
         tinyint status
         timestamp created_at "nullable"
@@ -173,7 +164,7 @@ erDiagram
     }
     PURCHASE_ORDERS {
         bigint id PK
-        varchar po_number UK
+        varchar(30) po_number UQ
         bigint supplier_id FK
         bigint user_id FK
         enum status
@@ -185,10 +176,86 @@ erDiagram
     }
     PURCHASE_ORDER_ITEMS {
         bigint id PK
-        bigint purchase_order_id FK, UK
-        bigint product_id FK, UK
+        bigint purchase_order_id FK, UQ
+        bigint product_id FK, UQ
         int quantity
-        decimal unit_cost
+        decimal(12,2) unit_cost
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    STOCK_BATCHES {
+        bigint id PK
+        bigint product_id FK
+        decimal(12,2) unit_cost
+        decimal(12,2) unit_price
+        timestamp received_at
+        varchar(255) notes "nullable"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    SERVICE_TYPES {
+        bigint id PK
+        varchar(100) name UQ
+        tinyint status
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    SERVICE_JOBS {
+        bigint id PK
+        varchar(30) job_number UQ
+        bigint customer_id FK
+        bigint service_type_id FK
+        varchar(150) title
+        text description "nullable"
+        text notes "nullable"
+        enum priority
+        enum status
+        timestamp scheduled_at "nullable"
+        bigint created_by FK
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    SERVICE_JOB_ASSIGNMENTS {
+        bigint id PK
+        bigint service_job_id FK
+        bigint technician_id FK
+        bigint assigned_by FK
+        timestamp assigned_at
+        timestamp released_at "nullable"
+        varchar(255) notes "nullable"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    SERVICE_JOB_ITEMS {
+        bigint id PK
+        bigint service_job_id FK, UQ
+        bigint product_id FK, UQ
+        int quantity
+        bigint created_by FK
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    SERVICE_INVOICES {
+        bigint id PK
+        varchar(30) invoice_number UQ
+        bigint service_job_id FK
+        bigint cashier_id FK
+        enum status
+        timestamp billed_at
+        timestamp voided_at "nullable"
+        bigint voided_by FK "nullable"
+        text notes "nullable"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
+    }
+    SERVICE_INVOICE_ITEMS {
+        bigint id PK
+        bigint service_invoice_id FK, UQ
+        bigint service_job_item_id FK, UQ "nullable"
+        varchar(150) description "nullable"
+        int quantity
+        decimal(12,2) unit_price
+        decimal(12,2) discount_amount
         timestamp created_at "nullable"
         timestamp updated_at "nullable"
     }
@@ -196,41 +263,42 @@ erDiagram
         bigint id PK
         bigint batch_id FK
         bigint sale_item_id FK "nullable"
+        bigint service_job_item_id FK "nullable"
         bigint user_id FK "nullable"
         enum type
         int quantity
-        varchar reference_type "nullable"
+        varchar(50) reference_type "nullable"
         bigint reference_id "nullable"
-        varchar notes "nullable"
+        varchar(255) notes "nullable"
         timestamp occurred_at
         timestamp created_at "nullable"
         timestamp updated_at "nullable"
     }
     STORE_SETTINGS {
         bigint id PK
-        varchar store_name
-        varchar address_line1 "nullable"
-        varchar address_line2 "nullable"
-        varchar city "nullable"
-        varchar province "nullable"
-        varchar postal_code "nullable"
-        varchar country "nullable"
-        varchar phone "nullable"
-        varchar email "nullable"
-        varchar tin "nullable"
-        varchar currency
-        decimal tax_rate
+        varchar(150) store_name
+        varchar(150) address_line1 "nullable"
+        varchar(150) address_line2 "nullable"
+        varchar(100) city "nullable"
+        varchar(100) province "nullable"
+        varchar(20) postal_code "nullable"
+        varchar(100) country "nullable"
+        varchar(30) phone "nullable"
+        varchar(150) email "nullable"
+        varchar(30) tin "nullable"
+        varchar(3) currency
+        decimal(5,2) tax_rate
         tinyint prices_include_tax
-        varchar receipt_footer "nullable"
-        varchar invoice_prefix
-        varchar return_prefix
+        varchar(255) receipt_footer "nullable"
+        varchar(10) invoice_prefix
+        varchar(10) return_prefix
         timestamp created_at "nullable"
         timestamp updated_at "nullable"
     }
     DOCUMENT_SEQUENCES {
         bigint id PK
-        varchar document_type UK
-        varchar period UK
+        varchar(20) document_type UQ
+        varchar(8) period UQ
         int last_number
         timestamp created_at "nullable"
         timestamp updated_at "nullable"
@@ -238,22 +306,37 @@ erDiagram
 
     ROLES ||--o{ USERS : "role_id (logical)"
     USERS ||--o{ PASSKEYS : "user_id"
-    BRANDS |o--o{ PRODUCTS : "brand_id"
-    CATEGORIES ||--o{ PRODUCTS : "category_id"
-    PRODUCTS ||--o{ STOCK_BATCHES : "product_id"
     USERS ||--o{ SALES : "cashier_id"
+    USERS ||--o{ RETURNS : "user_id"
+    USERS ||--o{ PURCHASE_ORDERS : "user_id"
+    USERS ||--o{ SERVICE_JOBS : "created_by"
+    USERS ||--o{ SERVICE_JOB_ASSIGNMENTS : "assigned_by"
+    USERS ||--o{ SERVICE_JOB_ASSIGNMENTS : "technician_id"
+    USERS ||--o{ SERVICE_JOB_ITEMS : "created_by"
+    USERS ||--o{ SERVICE_INVOICES : "cashier_id"
+    USERS |o--o{ SERVICE_INVOICES : "voided_by"
+    USERS |o--o{ STOCK_MOVEMENTS : "user_id"
     CUSTOMERS |o--o{ SALES : "customer_id"
+    CUSTOMERS ||--o{ SERVICE_JOBS : "customer_id"
+    CATEGORIES ||--o{ PRODUCTS : "category_id"
+    BRANDS |o--o{ PRODUCTS : "brand_id"
     PRODUCTS ||--o{ SALE_ITEMS : "product_id"
+    PRODUCTS ||--o{ PURCHASE_ORDER_ITEMS : "product_id"
+    PRODUCTS ||--o{ STOCK_BATCHES : "product_id"
+    PRODUCTS ||--o{ SERVICE_JOB_ITEMS : "product_id"
     SALES ||--o{ SALE_ITEMS : "sale_id"
     SALES ||--o{ PAYMENTS : "sale_id"
     SALES ||--o{ RETURNS : "sale_id"
-    USERS ||--o{ RETURNS : "user_id"
-    RETURNS ||--o{ RETURN_ITEMS : "return_id"
     SALE_ITEMS ||--o{ RETURN_ITEMS : "sale_item_id"
+    SALE_ITEMS |o--o{ STOCK_MOVEMENTS : "sale_item_id"
+    RETURNS ||--o{ RETURN_ITEMS : "return_id"
     SUPPLIERS ||--o{ PURCHASE_ORDERS : "supplier_id"
-    USERS ||--o{ PURCHASE_ORDERS : "user_id"
-    PRODUCTS ||--o{ PURCHASE_ORDER_ITEMS : "product_id"
     PURCHASE_ORDERS ||--o{ PURCHASE_ORDER_ITEMS : "purchase_order_id"
     STOCK_BATCHES ||--o{ STOCK_MOVEMENTS : "batch_id"
-    SALE_ITEMS |o--o{ STOCK_MOVEMENTS : "sale_item_id"
-    USERS |o--o{ STOCK_MOVEMENTS : "user_id"
+    SERVICE_TYPES ||--o{ SERVICE_JOBS : "service_type_id"
+    SERVICE_JOBS ||--o{ SERVICE_JOB_ASSIGNMENTS : "service_job_id"
+    SERVICE_JOBS ||--o{ SERVICE_JOB_ITEMS : "service_job_id"
+    SERVICE_JOBS ||--o{ SERVICE_INVOICES : "service_job_id"
+    SERVICE_JOB_ITEMS |o--o{ SERVICE_INVOICE_ITEMS : "service_job_item_id"
+    SERVICE_JOB_ITEMS |o--o{ STOCK_MOVEMENTS : "service_job_item_id"
+    SERVICE_INVOICES ||--o{ SERVICE_INVOICE_ITEMS : "service_invoice_id"

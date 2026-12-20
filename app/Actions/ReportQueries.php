@@ -2,6 +2,8 @@
 
 namespace App\Actions;
 
+use Carbon\Carbon;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -347,6 +349,362 @@ class ReportQueries
                 'occurred_at' => (string) $row->occurred_at,
             ])
             ->all();
+    }
+
+    /**
+     * @return array{total: int, open: int, unassigned: int, in_progress: int, completed_this_month: int}
+     */
+    public function serviceJobOverview(): array
+    {
+        $now = now();
+
+        return [
+            'total' => DB::table('service_jobs')->count(),
+            'open' => DB::table('service_jobs')
+                ->whereIn('status', ['pending', 'scheduled', 'in_progress', 'waiting_for_parts'])
+                ->count(),
+            'unassigned' => DB::table('service_jobs')
+                ->whereNotExists(function (QueryBuilder $query): void {
+                    $query->selectRaw('1')
+                        ->from('service_job_assignments')
+                        ->whereColumn('service_job_assignments.service_job_id', 'service_jobs.id')
+                        ->whereNull('service_job_assignments.released_at');
+                })
+                ->count(),
+            'in_progress' => DB::table('service_jobs')->where('status', 'in_progress')->count(),
+            'completed_this_month' => DB::table('service_jobs')
+                ->where('status', 'completed')
+                ->whereBetween('updated_at', [
+                    $now->copy()->startOfMonth(),
+                    $now->copy()->endOfMonth(),
+                ])
+                ->count(),
+        ];
+    }
+
+    /**
+     * @return array{issued: int, voided: int, issued_total: float, void_total: float}
+     */
+    public function serviceBillingSummary(?int $cashierId = null): array
+    {
+        $summarize = function (string $status) use ($cashierId): array {
+            $row = DB::table('service_invoices')
+                ->leftJoin('service_invoice_items', 'service_invoice_items.service_invoice_id', '=', 'service_invoices.id')
+                ->where('service_invoices.status', $status)
+                ->when($cashierId !== null, fn ($query) => $query->where('service_invoices.cashier_id', $cashierId))
+                ->selectRaw('COUNT(DISTINCT service_invoices.id) invoices, COALESCE(SUM((service_invoice_items.quantity * service_invoice_items.unit_price) - service_invoice_items.discount_amount), 0) total')
+                ->first();
+
+            return [
+                'invoices' => (int) ($row->invoices ?? 0),
+                'total' => round((float) ($row->total ?? 0), 2),
+            ];
+        };
+
+        $issued = $summarize('issued');
+        $voided = $summarize('void');
+
+        return [
+            'issued' => $issued['invoices'],
+            'voided' => $voided['invoices'],
+            'issued_total' => $issued['total'],
+            'void_total' => $voided['total'],
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function recentServiceJobs(int $limit = 5): array
+    {
+        $jobs = DB::table('service_jobs')
+            ->join('customers', 'customers.id', '=', 'service_jobs.customer_id')
+            ->leftJoin('service_types', 'service_types.id', '=', 'service_jobs.service_type_id')
+            ->select(
+                'service_jobs.id',
+                'service_jobs.job_number',
+                'service_jobs.title',
+                'service_jobs.priority',
+                'service_jobs.status',
+                'service_jobs.scheduled_at',
+                'service_jobs.created_at',
+                'customers.first_name',
+                'customers.last_name',
+                'service_types.name as service_type',
+            )
+            ->orderByDesc('service_jobs.created_at')
+            ->orderByDesc('service_jobs.id')
+            ->limit($limit)
+            ->get();
+
+        $assignments = $this->activeTechniciansByJob($jobs->pluck('id')->all());
+
+        return $jobs->map(function ($row) use ($assignments): array {
+            $technicians = implode(', ', $assignments[(int) $row->id] ?? []);
+
+            return [
+                'id' => (int) $row->id,
+                'job_number' => (string) $row->job_number,
+                'title' => (string) $row->title,
+                'customer' => trim("{$row->first_name} {$row->last_name}") ?: 'Unknown customer',
+                'service_type' => (string) ($row->service_type ?? 'Service'),
+                'priority' => (string) $row->priority,
+                'status' => (string) $row->status,
+                'technicians' => $technicians,
+                'scheduled_at' => $row->scheduled_at ? Carbon::parse((string) $row->scheduled_at)->toIso8601String() : null,
+                'created_at' => Carbon::parse((string) $row->created_at)->toIso8601String(),
+            ];
+        })->all();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function recentServiceInvoices(?int $cashierId = null, int $limit = 5): array
+    {
+        $totals = $this->serviceInvoiceTotalsSubquery();
+
+        return DB::table('service_invoices')
+            ->join('service_jobs', 'service_jobs.id', '=', 'service_invoices.service_job_id')
+            ->join('customers', 'customers.id', '=', 'service_jobs.customer_id')
+            ->leftJoinSub($totals, 'invoice_totals', 'invoice_totals.service_invoice_id', '=', 'service_invoices.id')
+            ->select(
+                'service_invoices.id',
+                'service_invoices.invoice_number',
+                'service_invoices.status',
+                'service_invoices.billed_at',
+                'service_jobs.job_number',
+                'service_jobs.title as job_title',
+                'customers.first_name',
+                'customers.last_name',
+            )
+            ->selectRaw('COALESCE(invoice_totals.total, 0) as total')
+            ->when($cashierId !== null, fn ($query) => $query->where('service_invoices.cashier_id', $cashierId))
+            ->orderByDesc('service_invoices.billed_at')
+            ->orderByDesc('service_invoices.id')
+            ->limit($limit)
+            ->get()
+            ->map(fn ($row): array => [
+                'id' => (int) $row->id,
+                'invoice_number' => (string) $row->invoice_number,
+                'job_number' => (string) $row->job_number,
+                'job_title' => (string) $row->job_title,
+                'customer' => trim("{$row->first_name} {$row->last_name}") ?: 'Unknown customer',
+                'total' => round((float) $row->total, 2),
+                'status' => (string) $row->status,
+                'billed_at' => Carbon::parse((string) $row->billed_at)->toIso8601String(),
+            ])
+            ->all();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function serviceJobsReport(string $from, string $to): array
+    {
+        $jobs = DB::table('service_jobs')
+            ->join('customers', 'customers.id', '=', 'service_jobs.customer_id')
+            ->leftJoin('service_types', 'service_types.id', '=', 'service_jobs.service_type_id')
+            ->select(
+                'service_jobs.id',
+                'service_jobs.job_number',
+                'service_jobs.title',
+                'service_jobs.priority',
+                'service_jobs.status',
+                'service_jobs.scheduled_at',
+                'service_jobs.created_at',
+                'customers.first_name',
+                'customers.last_name',
+                'service_types.name as service_type',
+            )
+            ->when($from !== '', fn ($query) => $query->whereDate('service_jobs.created_at', '>=', $from))
+            ->when($to !== '', fn ($query) => $query->whereDate('service_jobs.created_at', '<=', $to))
+            ->orderByDesc('service_jobs.created_at')
+            ->orderByDesc('service_jobs.id')
+            ->get();
+
+        $assignments = $this->activeTechniciansByJob($jobs->pluck('id')->all());
+
+        return $jobs->map(function ($row) use ($assignments): array {
+            $technicians = implode(', ', $assignments[(int) $row->id] ?? []);
+
+            return [
+                'job_number' => (string) $row->job_number,
+                'title' => (string) $row->title,
+                'customer' => trim("{$row->first_name} {$row->last_name}") ?: 'Unknown customer',
+                'service_type' => (string) ($row->service_type ?? ''),
+                'priority' => (string) $row->priority,
+                'status' => (string) $row->status,
+                'technicians' => $technicians !== '' ? $technicians : 'Unassigned',
+                'scheduled_at' => $row->scheduled_at ? Carbon::parse((string) $row->scheduled_at)->toIso8601String() : '',
+                'created_at' => Carbon::parse((string) $row->created_at)->toIso8601String(),
+            ];
+        })->all();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function serviceInvoicesReport(string $from, string $to, ?int $cashierId = null): array
+    {
+        $totals = $this->serviceInvoiceTotalsSubquery();
+
+        return DB::table('service_invoices')
+            ->join('service_jobs', 'service_jobs.id', '=', 'service_invoices.service_job_id')
+            ->join('customers', 'customers.id', '=', 'service_jobs.customer_id')
+            ->join('users', 'users.id', '=', 'service_invoices.cashier_id')
+            ->leftJoinSub($totals, 'invoice_totals', 'invoice_totals.service_invoice_id', '=', 'service_invoices.id')
+            ->select(
+                'service_invoices.invoice_number',
+                'service_invoices.status',
+                'service_invoices.billed_at',
+                'service_jobs.job_number',
+                'customers.first_name',
+                'customers.last_name',
+                'users.first_name as cashier_first_name',
+                'users.last_name as cashier_last_name',
+            )
+            ->selectRaw('COALESCE(invoice_totals.total, 0) as total')
+            ->when($from !== '', fn ($query) => $query->whereDate('service_invoices.billed_at', '>=', $from))
+            ->when($to !== '', fn ($query) => $query->whereDate('service_invoices.billed_at', '<=', $to))
+            ->when($cashierId !== null, fn ($query) => $query->where('service_invoices.cashier_id', $cashierId))
+            ->orderByDesc('service_invoices.billed_at')
+            ->orderByDesc('service_invoices.id')
+            ->get()
+            ->map(fn ($row): array => [
+                'invoice_number' => (string) $row->invoice_number,
+                'job_number' => (string) $row->job_number,
+                'customer' => trim("{$row->first_name} {$row->last_name}") ?: 'Unknown customer',
+                'cashier' => trim("{$row->cashier_first_name} {$row->cashier_last_name}") ?: 'Cashier',
+                'status' => ucfirst((string) $row->status),
+                'billed_at' => Carbon::parse((string) $row->billed_at)->toIso8601String(),
+                'total' => round((float) $row->total, 2),
+            ])
+            ->all();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function technicianJobsReport(string $from, string $to, int $technicianId): array
+    {
+        return DB::table('service_jobs')
+            ->join('customers', 'customers.id', '=', 'service_jobs.customer_id')
+            ->leftJoin('service_types', 'service_types.id', '=', 'service_jobs.service_type_id')
+            ->whereExists(function (QueryBuilder $query) use ($technicianId): void {
+                $query->selectRaw('1')
+                    ->from('service_job_assignments')
+                    ->whereColumn('service_job_assignments.service_job_id', 'service_jobs.id')
+                    ->where('service_job_assignments.technician_id', $technicianId)
+                    ->whereNull('service_job_assignments.released_at');
+            })
+            ->when($from !== '', fn ($query) => $query->whereDate('service_jobs.created_at', '>=', $from))
+            ->when($to !== '', fn ($query) => $query->whereDate('service_jobs.created_at', '<=', $to))
+            ->orderByDesc('service_jobs.created_at')
+            ->orderByDesc('service_jobs.id')
+            ->get([
+                'service_jobs.job_number',
+                'service_jobs.title',
+                'service_jobs.priority',
+                'service_jobs.status',
+                'service_jobs.scheduled_at',
+                'service_jobs.created_at',
+                'customers.first_name',
+                'customers.last_name',
+                'service_types.name as service_type',
+            ])
+            ->map(fn ($row): array => [
+                'job_number' => (string) $row->job_number,
+                'title' => (string) $row->title,
+                'customer' => trim("{$row->first_name} {$row->last_name}") ?: 'Unknown customer',
+                'service_type' => (string) ($row->service_type ?? ''),
+                'priority' => (string) $row->priority,
+                'status' => (string) $row->status,
+                'scheduled_at' => $row->scheduled_at ? Carbon::parse((string) $row->scheduled_at)->toIso8601String() : '',
+                'created_at' => Carbon::parse((string) $row->created_at)->toIso8601String(),
+            ])
+            ->all();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function technicianUsedItemsReport(string $from, string $to, int $technicianId): array
+    {
+        return DB::table('service_job_items')
+            ->join('service_jobs', 'service_jobs.id', '=', 'service_job_items.service_job_id')
+            ->join('customers', 'customers.id', '=', 'service_jobs.customer_id')
+            ->join('products', 'products.id', '=', 'service_job_items.product_id')
+            ->where('service_job_items.quantity', '>', 0)
+            ->whereExists(function (QueryBuilder $query) use ($technicianId): void {
+                $query->selectRaw('1')
+                    ->from('service_job_assignments')
+                    ->whereColumn('service_job_assignments.service_job_id', 'service_jobs.id')
+                    ->where('service_job_assignments.technician_id', $technicianId)
+                    ->whereNull('service_job_assignments.released_at');
+            })
+            ->when($from !== '', fn ($query) => $query->whereDate('service_jobs.created_at', '>=', $from))
+            ->when($to !== '', fn ($query) => $query->whereDate('service_jobs.created_at', '<=', $to))
+            ->orderByDesc('service_jobs.created_at')
+            ->orderByDesc('service_jobs.id')
+            ->orderBy('products.name')
+            ->get([
+                'service_jobs.job_number',
+                'service_jobs.created_at',
+                'customers.first_name',
+                'customers.last_name',
+                'products.name as product',
+                'products.sku',
+                'products.unit',
+                'service_job_items.quantity',
+            ])
+            ->map(fn ($row): array => [
+                'job_number' => (string) $row->job_number,
+                'customer' => trim("{$row->first_name} {$row->last_name}") ?: 'Unknown customer',
+                'product' => (string) $row->product,
+                'sku' => (string) $row->sku,
+                'quantity' => (int) $row->quantity,
+                'unit' => (string) $row->unit,
+                'created_at' => Carbon::parse((string) $row->created_at)->toIso8601String(),
+            ])
+            ->all();
+    }
+
+    /**
+     * @param  array<int, int>  $jobIds
+     * @return array<int, list<string>>
+     */
+    private function activeTechniciansByJob(array $jobIds): array
+    {
+        if ($jobIds === []) {
+            return [];
+        }
+
+        return DB::table('service_job_assignments')
+            ->join('users', 'users.id', '=', 'service_job_assignments.technician_id')
+            ->whereIn('service_job_assignments.service_job_id', $jobIds)
+            ->whereNull('service_job_assignments.released_at')
+            ->orderBy('users.first_name')
+            ->orderBy('users.last_name')
+            ->get([
+                'service_job_assignments.service_job_id',
+                'users.first_name',
+                'users.last_name',
+            ])
+            ->groupBy('service_job_id')
+            ->map(fn ($rows): array => $rows
+                ->map(fn ($row): string => trim("{$row->first_name} {$row->last_name}"))
+                ->filter()
+                ->values()
+                ->all())
+            ->all();
+    }
+
+    private function serviceInvoiceTotalsSubquery(): QueryBuilder
+    {
+        return DB::table('service_invoice_items')
+            ->selectRaw('service_invoice_id, SUM((quantity * unit_price) - discount_amount) as total')
+            ->groupBy('service_invoice_id');
     }
 
     /**

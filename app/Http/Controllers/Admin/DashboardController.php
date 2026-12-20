@@ -20,6 +20,10 @@ class DashboardController extends Controller
             'lowStock' => $this->queries->lowStock(),
             'recentSales' => $this->queries->recentSales(null),
             'recentMovements' => $this->queries->recentMovements(),
+            'serviceJobs' => $this->queries->serviceJobOverview(),
+            'serviceBilling' => $this->queries->serviceBillingSummary(),
+            'recentServiceJobs' => $this->queries->recentServiceJobs(),
+            'recentServiceInvoices' => $this->queries->recentServiceInvoices(),
         ]);
     }
 }

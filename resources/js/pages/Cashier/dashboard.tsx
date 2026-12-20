@@ -33,6 +33,7 @@ import {
     reports,
     returns,
     salesHistory,
+    serviceBilling as cashierServiceBilling,
 } from '@/routes/cashier';
 import type { CashierDashboardData } from '@/types/types';
 
@@ -680,6 +681,214 @@ function LowStockPanel({ items }: { items: CashierDashboardData['lowStock'] }) {
     );
 }
 
+function ServiceInvoicesPanel({
+    billing,
+    invoices,
+}: {
+    billing: CashierDashboardData['serviceBilling'];
+    invoices: CashierDashboardData['recentServiceInvoices'];
+}) {
+    const metrics = [
+        {
+            label: 'Issued invoices',
+            value: billing.issued.toLocaleString('en-PH'),
+        },
+        {
+            label: 'Billed total',
+            value: currency(billing.issued_total),
+        },
+        {
+            label: 'Voided invoices',
+            value: billing.voided.toLocaleString('en-PH'),
+        },
+        {
+            label: 'Voided total',
+            value: currency(billing.void_total),
+        },
+    ];
+
+    return (
+        <section className="overflow-hidden rounded-2xl border border-black/5 bg-card shadow-sm dark:border-white/5">
+            <header className="flex items-center justify-between gap-3 border-b border-black/5 p-4 sm:p-5 dark:border-white/5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
+                        <ReceiptText className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                            <h2 className="text-sm font-semibold">
+                                Service invoices
+                            </h2>
+                            <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700 tabular-nums dark:bg-violet-500/10 dark:text-violet-300">
+                                {billing.issued}
+                            </span>
+                        </div>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                            Your service billing activity
+                        </p>
+                    </div>
+                </div>
+                <Link
+                    href={cashierServiceBilling()}
+                    prefetch
+                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[#0B4EA2] transition-colors hover:bg-[#EDF3FF] hover:text-[#0B1220] dark:text-[#93C5FD] dark:hover:bg-white/5 dark:hover:text-white"
+                >
+                    Open billing
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+            </header>
+
+            <dl className="grid grid-cols-2 gap-px border-b border-black/5 bg-border sm:grid-cols-4 dark:border-white/5">
+                {metrics.map((metric) => (
+                    <div
+                        key={metric.label}
+                        className="min-w-0 bg-card p-3 sm:p-4"
+                    >
+                        <dt className="text-[10px] font-medium tracking-[0.12em] text-slate-500 uppercase dark:text-slate-400">
+                            {metric.label}
+                        </dt>
+                        <dd className="mt-1 truncate text-base font-semibold tabular-nums sm:text-lg">
+                            {metric.value}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+
+            {invoices.length === 0 ? (
+                <EmptyState
+                    icon={ReceiptText}
+                    title="No service invoices yet"
+                    description="Service jobs you bill and invoice will appear here."
+                />
+            ) : (
+                <>
+                    <div className="divide-y divide-black/5 md:hidden dark:divide-white/5">
+                        {invoices.map((invoice) => {
+                            const voided = invoice.status === 'void';
+
+                            return (
+                                <div
+                                    key={invoice.id}
+                                    className="flex items-start justify-between gap-3 px-4 py-3"
+                                >
+                                    <div className="min-w-0">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <p className="truncate text-sm font-semibold">
+                                                {invoice.invoice_number}
+                                            </p>
+                                            <span
+                                                className={cn(
+                                                    'inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase',
+                                                    voided
+                                                        ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300'
+                                                        : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
+                                                )}
+                                            >
+                                                {voided ? 'Void' : 'Issued'}
+                                            </span>
+                                        </div>
+                                        <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                                            {invoice.job_number} ·{' '}
+                                            {invoice.customer}
+                                        </p>
+                                        <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                                            {relativeDay(invoice.billed_at)}
+                                        </p>
+                                    </div>
+                                    <p className="shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums">
+                                        {currency(Number(invoice.total))}
+                                    </p>
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    <div className="hidden overflow-x-auto md:block">
+                        <Table>
+                            <TableHeader>
+                                <TableRow className="border-black/5 bg-[#F7F8F4] hover:bg-[#F7F8F4] dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/5">
+                                    <TableHead className="text-[10px] font-semibold tracking-[0.12em] text-slate-500 uppercase dark:text-slate-400">
+                                        Invoice
+                                    </TableHead>
+                                    <TableHead className="text-[10px] font-semibold tracking-[0.12em] text-slate-500 uppercase dark:text-slate-400">
+                                        Job
+                                    </TableHead>
+                                    <TableHead className="text-[10px] font-semibold tracking-[0.12em] text-slate-500 uppercase dark:text-slate-400">
+                                        Customer
+                                    </TableHead>
+                                    <TableHead className="text-right text-[10px] font-semibold tracking-[0.12em] text-slate-500 uppercase dark:text-slate-400">
+                                        Amount
+                                    </TableHead>
+                                    <TableHead className="text-[10px] font-semibold tracking-[0.12em] text-slate-500 uppercase dark:text-slate-400">
+                                        Status
+                                    </TableHead>
+                                    <TableHead className="hidden text-[10px] font-semibold tracking-[0.12em] text-slate-500 uppercase lg:table-cell dark:text-slate-400">
+                                        Date
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {invoices.map((invoice) => {
+                                    const voided = invoice.status === 'void';
+
+                                    return (
+                                        <TableRow
+                                            key={invoice.id}
+                                            className="border-black/5 hover:bg-[#F7F8F4] dark:border-white/5 dark:hover:bg-white/5"
+                                        >
+                                            <TableCell className="text-sm font-semibold whitespace-nowrap">
+                                                {invoice.invoice_number}
+                                            </TableCell>
+                                            <TableCell className="text-xs whitespace-nowrap text-slate-600 dark:text-slate-300">
+                                                {invoice.job_number}
+                                            </TableCell>
+                                            <TableCell>
+                                                <p className="max-w-52 truncate text-sm">
+                                                    {invoice.customer}
+                                                </p>
+                                                <p className="max-w-52 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                                                    {invoice.job_title}
+                                                </p>
+                                            </TableCell>
+                                            <TableCell className="text-right text-sm font-medium whitespace-nowrap tabular-nums">
+                                                {currency(Number(invoice.total))}
+                                            </TableCell>
+                                            <TableCell>
+                                                <span
+                                                    className={cn(
+                                                        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wide uppercase',
+                                                        voided
+                                                            ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300'
+                                                            : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
+                                                    )}
+                                                >
+                                                    <span
+                                                        className={cn(
+                                                            'h-1.5 w-1.5 rounded-full',
+                                                            voided
+                                                                ? 'bg-rose-500'
+                                                                : 'bg-emerald-500',
+                                                        )}
+                                                        aria-hidden="true"
+                                                    />
+                                                    {voided ? 'Void' : 'Issued'}
+                                                </span>
+                                            </TableCell>
+                                            <TableCell className="hidden text-xs whitespace-nowrap text-slate-500 lg:table-cell dark:text-slate-400">
+                                                {relativeDay(invoice.billed_at)}
+                                            </TableCell>
+                                        </TableRow>
+                                    );
+                                })}
+                            </TableBody>
+                        </Table>
+                    </div>
+                </>
+            )}
+        </section>
+    );
+}
+
 function QuickActionsPanel() {
     const actions = [
         {
@@ -704,8 +913,15 @@ function QuickActionsPanel() {
             tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300',
         },
         {
+            label: 'Service billing',
+            description: 'Bill service jobs and print invoices.',
+            href: cashierServiceBilling(),
+            icon: ReceiptText,
+            tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300',
+        },
+        {
             label: 'Reports',
-            description: 'Export your sales and returns reports.',
+            description: 'Export your sales, returns, and service invoices.',
             href: reports(),
             icon: BarChart3,
             tone: 'bg-[#FFF4C2] text-[#0B1220] dark:bg-[#FFD400]/15 dark:text-[#FFD400]',
@@ -767,6 +983,8 @@ export default function Dashboard({
     trend,
     lowStock,
     recentSales,
+    serviceBilling,
+    recentServiceInvoices,
 }: CashierDashboardData) {
     const [period, setPeriod] = useState<SalesPeriod>(30);
 
@@ -853,8 +1071,9 @@ export default function Dashboard({
                                 Dashboard
                             </h1>
                             <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                                Track your sales performance, recent
-                                transactions, and stock alerts for the shift.
+                                Track your sales performance, service billing,
+                                recent transactions, and stock alerts for the
+                                shift.
                             </p>
 
                             <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
@@ -868,6 +1087,15 @@ export default function Dashboard({
                                     {summary.transactions === 1
                                         ? 'sale'
                                         : 'sales'}
+                                </span>
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-black/5 bg-white/70 px-2.5 py-1 font-medium text-slate-600 shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+                                    <ReceiptText
+                                        className="h-3.5 w-3.5 text-violet-600 dark:text-violet-300"
+                                        aria-hidden="true"
+                                    />
+                                    Service bills: {serviceBilling.issued}{' '}
+                                    issued ·{' '}
+                                    {currency(serviceBilling.issued_total)}
                                 </span>
                                 {lowStock.length > 0 && (
                                     <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/60 bg-amber-50 px-2.5 py-1 font-medium text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300">
@@ -1004,6 +1232,11 @@ export default function Dashboard({
                 </div>
 
                 <RecentSalesPanel sales={recentSales} />
+
+                <ServiceInvoicesPanel
+                    billing={serviceBilling}
+                    invoices={recentServiceInvoices}
+                />
 
                 <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                     <LowStockPanel items={lowStock} />
