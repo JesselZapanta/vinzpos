@@ -313,11 +313,11 @@ export function AppSidebar() {
                             tooltip="Storefront"
                             className="h-10 rounded-lg text-slate-600 transition-colors duration-200 hover:bg-white/80 hover:text-[#0B1220] lg:h-8 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
                         >
-                            <Link href={home()} prefetch>
+                            <a href={home().url}>
                                 <Store className="size-4" />
                                 <span>Storefront</span>
                                 <ArrowUpRight className="ml-auto size-3.5 opacity-60 group-data-[collapsible=icon]:hidden" />
-                            </Link>
+                            </a>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>

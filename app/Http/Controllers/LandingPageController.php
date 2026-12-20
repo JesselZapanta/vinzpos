@@ -4,11 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
-use Inertia\Response;
+use App\Support\Seo;
+use Illuminate\View\View;
 
 class LandingPageController extends Controller
 {
-    public function index(): Response
+    public function index(): View
     {
         $categories = Category::query()
             ->where('status', true)
@@ -26,9 +27,10 @@ class LandingPageController extends Controller
             ->limit(4)
             ->get(['id', 'name', 'sku', 'selling_price', 'category_id', 'photo']);
 
-        return inertia('welcome', [
+        return view('landing', [
             'categories' => $categories,
             'featuredProducts' => $featuredProducts,
+            'seo' => Seo::landing(),
         ]);
     }
 }

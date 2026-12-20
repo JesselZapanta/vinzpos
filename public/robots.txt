@@ -1,2 +1,17 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /admin/
+Disallow: /cashier/
+Disallow: /technician/
+Disallow: /settings/
+Disallow: /dashboard
+Disallow: /forgot-password
+Disallow: /reset-password/
+Disallow: /confirm-password
+Disallow: /email/verify
+Disallow: /two-factor-challenge
+Disallow: /user/
+Disallow: /up
+Disallow: /.well-known/
+
+Sitemap: https://vinzpos.is-best.net/sitemap.xml

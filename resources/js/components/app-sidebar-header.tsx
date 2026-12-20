@@ -1,4 +1,3 @@
-import { Link } from '@inertiajs/react';
 import { ArrowUpRight, Store } from 'lucide-react';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -24,9 +23,8 @@ export function AppSidebarHeader({
                 </div>
             </div>
 
-            <Link
-                href={home()}
-                prefetch
+            <a
+                href={home().url}
                 aria-label="Open storefront"
                 className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-black/5 bg-white/80 px-3 text-xs font-medium text-slate-600 shadow-sm transition-colors hover:bg-white hover:text-[#0B1220] dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
             >
@@ -39,7 +37,7 @@ export function AppSidebarHeader({
                     className="h-3.5 w-3.5 opacity-60"
                     aria-hidden="true"
                 />
-            </Link>
+            </a>
         </header>
     );
 }

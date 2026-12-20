@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AddSeoHeaders;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -17,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+
+        $middleware->append(AddSeoHeaders::class);
 
         $middleware->web(append: [
             HandleAppearance::class,

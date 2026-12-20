@@ -162,9 +162,7 @@ export default function Index() {
 
     return (
         <>
-            <Head title="Void Sales">
-                <meta name="robots" content="noindex, nofollow" />
-            </Head>
+            <Head title="Void Sales" />
 
             <div className="flex flex-1 flex-col gap-5 p-4 sm:p-5 lg:p-6">
                 <section className="relative overflow-hidden rounded-2xl border border-black/5 bg-linear-to-br from-[#FFF7F7] via-white to-[#F7FAFF] shadow-sm dark:border-white/5 dark:bg-card dark:bg-none">

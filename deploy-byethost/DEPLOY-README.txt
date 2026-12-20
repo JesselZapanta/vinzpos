@@ -85,6 +85,10 @@ STEP 6 - ENABLE SSL
 Enable the free SSL certificate for vinzpos.is-best.net in VistaPanel.
 Wait until HTTPS works before enrolling passkeys.
 
+The root .htaccess already redirects HTTP and www requests to the canonical
+https://vinzpos.is-best.net host, and sends HSTS. Enable SSL before switching
+DNS/live traffic so visitors are not redirected before HTTPS is ready.
+
 STEP 7 - TEST
 -------------
 Open:
@@ -136,6 +140,25 @@ These URLs must return 403 or 404 and must NEVER download:
 
 If any file opens, the vinzpos-app/.htaccess deny rules are not being applied.
 
+STEP 10 - SEO CHECK
+-------------------
+Open these URLs after deployment:
+- https://vinzpos.is-best.net/robots.txt    (should list Sitemap: line)
+- https://vinzpos.is-best.net/sitemap.xml   (only https://vinzpos.is-best.net/)
+- https://vinzpos.is-best.net/llms.txt
+- https://vinzpos.is-best.net/              (View Source should contain the
+  title, meta description, canonical, Open Graph/Twitter tags, JSON-LD, and
+  the landing content without needing JavaScript)
+- http://vinzpos.is-best.net/ and https://www.vinzpos.is-best.net/  (must
+  301 in one hop to https://vinzpos.is-best.net/)
+- https://vinzpos.is-best.net/login  (should send X-Robots-Tag: noindex,
+  nofollow and contain a noindex robots meta tag)
+
+The landing page is server-rendered by Laravel/Blade, so it does not need
+Node or an SSR server on ByetHost. ByetHost's own JavaScript anti-bot
+challenge can still affect non-browser crawlers; resolve that with the host
+if search/social crawlers cannot fetch the page HTML.
+
 NOTES
 -----
 - Product and brand images are already copied to htdocs/storage.
@@ -147,3 +170,5 @@ NOTES
 - Service invoices print through the browser print dialog (57mm receipt layout).
 - If the database import fails, split the SQL file or import through phpMyAdmin.
 - Back up the database and htdocs/storage regularly.
+- SEO files (robots.txt, sitemap.xml, llms.txt) and optimized logos/OG image
+  are static files in htdocs and are already included in the upload zip.

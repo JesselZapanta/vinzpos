@@ -4,7 +4,7 @@ import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
-import { bunny } from 'laravel-vite-plugin/fonts';
+import { local } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
@@ -13,8 +13,25 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
             refresh: true,
             fonts: [
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600],
+                local('Instrument Sans', {
+                    variants: [
+                        {
+                            src: 'resources/fonts/instrument-sans-400.woff2',
+                            weight: 400,
+                            style: 'normal',
+                        },
+                        {
+                            src: 'resources/fonts/instrument-sans-500.woff2',
+                            weight: 500,
+                            style: 'normal',
+                        },
+                        {
+                            src: 'resources/fonts/instrument-sans-600.woff2',
+                            weight: 600,
+                            style: 'normal',
+                        },
+                    ],
+                    optimizedFallbacks: false,
                 }),
             ],
         }),
